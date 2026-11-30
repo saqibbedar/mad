@@ -1,37 +1,22 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'app/router.dart';
+import 'app/theme.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+void main() => runApp(const CropAdvisorApp());
 
-  // This widget is the root of your application.
+class CropAdvisorApp extends StatelessWidget {
+  const CropAdvisorApp({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatelessWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext ctx) {
-    return const Column(
-      children: [
-        Text('Hello, world'),
-        Text('Hello, world')
-      ]
+    return MaterialApp.router(
+      title: 'موسم اور فصل · Crop & Weather Advisor',
+      debugShowCheckedModeBanner: false,
+      theme: appTheme,
+      darkTheme: appDarkTheme,
+      themeMode: ThemeMode.system,
+      routerConfig: appRouter,
     );
   }
 }
