@@ -72,3 +72,16 @@ app.*.map.json
 **/term-project/android
 **/term-project/analysis_options.yaml
 **/term-project/.metadata
+
+**/tasks/secondary/**/ios
+**/tasks/secondary/**/macos
+**/tasks/secondary/**/test
+**/tasks/secondary/**/web
+**/tasks/secondary/**/windows
+**/tasks/secondary/**/linux
+**/tasks/secondary/**/android
+**/tasks/secondary/**/analysis_options.yaml
+**/tasks/secondary/**/.metadata
+**/tasks/secondary/**/.gitignore
+**/tasks/secondary/**/pubspec.lock
+**/tasks/secondary/**/pubspec.yaml
