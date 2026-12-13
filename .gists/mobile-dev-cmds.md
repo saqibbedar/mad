@@ -17,7 +17,8 @@
 
 2. **Install OpenJDK 17 & Android SDK Command-line Tools**
    ```bash
-   sudo apt update && sudo apt install -y openjdk-17-jdk unzip wget
+   sudo apt update
+   sudo apt install -y openjdk-17-jdk unzip wget
    mkdir -p ~/Android/Sdk/cmdline-tools
    cd /tmp
    wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
@@ -28,6 +29,7 @@
 3. **Set environment variables in `~/.bashrc`**
    ```bash
    cat << 'EOF' >> ~/.bashrc
+   export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
    export ANDROID_HOME="$HOME/Android/Sdk"
    export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
    EOF
