@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+enum HomeViewMode { data, loading, empty, error }
+
 class DistrictOption {
   const DistrictOption({
     required this.id,
@@ -103,6 +105,30 @@ class CropItem {
     const stages = ['بوائی', 'بڑھوتری', 'پھول آنا', 'کٹائی'];
     return stages[stageIndex.clamp(0, stages.length - 1)];
   }
+
+  CropItem copyWith({
+    int? id,
+    String? urduName,
+    String? englishName,
+    String? sownDateLabel,
+    int? daysSinceSowing,
+    int? stageIndex,
+    double? progress,
+    IconData? icon,
+    List<CropMilestone>? milestones,
+  }) {
+    return CropItem(
+      id: id ?? this.id,
+      urduName: urduName ?? this.urduName,
+      englishName: englishName ?? this.englishName,
+      sownDateLabel: sownDateLabel ?? this.sownDateLabel,
+      daysSinceSowing: daysSinceSowing ?? this.daysSinceSowing,
+      stageIndex: stageIndex ?? this.stageIndex,
+      progress: progress ?? this.progress,
+      icon: icon ?? this.icon,
+      milestones: milestones ?? this.milestones,
+    );
+  }
 }
 
 class ProblemCategoryOption {
@@ -149,6 +175,36 @@ class ProblemLogItem {
   final int rainMm;
   final int windKmh;
   final String? note;
+
+  ProblemLogItem copyWith({
+    int? id,
+    String? urduTitle,
+    String? cropUrdu,
+    String? dateLabel,
+    bool? isSynced,
+    IconData? icon,
+    Color? accentColor,
+    int? tempC,
+    int? humidityPct,
+    int? rainMm,
+    int? windKmh,
+    String? note,
+  }) {
+    return ProblemLogItem(
+      id: id ?? this.id,
+      urduTitle: urduTitle ?? this.urduTitle,
+      cropUrdu: cropUrdu ?? this.cropUrdu,
+      dateLabel: dateLabel ?? this.dateLabel,
+      isSynced: isSynced ?? this.isSynced,
+      icon: icon ?? this.icon,
+      accentColor: accentColor ?? this.accentColor,
+      tempC: tempC ?? this.tempC,
+      humidityPct: humidityPct ?? this.humidityPct,
+      rainMm: rainMm ?? this.rainMm,
+      windKmh: windKmh ?? this.windKmh,
+      note: note ?? this.note,
+    );
+  }
 }
 
 const sampleDistricts = [

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/spacing.dart';
+import '../widgets/screen_body.dart';
+
 class CameraCaptureScreen extends StatelessWidget {
   const CameraCaptureScreen({super.key});
 
@@ -9,9 +12,9 @@ class CameraCaptureScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: Colors.black87,
-      body: SafeArea(
+      body: ScreenBody(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Gap.l),
           child: Column(
             children: [
               Align(
@@ -68,6 +71,7 @@ class CameraCaptureScreen extends StatelessWidget {
               ),
               const Spacer(),
               GestureDetector(
+                key: const Key('camera_shutter_button'),
                 onTap: () => context.push('/problems/tag'),
                 child: Container(
                   width: 76,
@@ -85,11 +89,13 @@ class CameraCaptureScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
+              const SizedBox(height: Gap.m),
+              Text(
                 'no filters, no gallery, no flash menu — one shutter only',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Colors.white54,
+                ),
               ),
             ],
           ),
