@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.crop_and_weather_advisor"
+    namespace = "com.saqibbedar.cropadvisor"
     compileSdk = maxOf(flutter.compileSdkVersion, 37) // needed by flutter_local_notifications
     ndkVersion = flutter.ndkVersion
 
@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.crop_and_weather_advisor"
+        applicationId = "com.saqibbedar.cropadvisor"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

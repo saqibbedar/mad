@@ -3,37 +3,105 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/spacing.dart';
-import '../../domain/entities/sync_status.dart';
 import '../../domain/entities/user_profile.dart';
+import '../../domain/services/auth_service.dart';
 import '../catalog.dart';
+import '../cloud_sync_provider.dart';
 import '../providers.dart';
 import '../reminders_provider.dart';
 import '../widgets/app_card.dart';
 import '../widgets/async_body.dart';
-import '../widgets/link_account_dialog.dart';
+import '../widgets/link_phone_dialog.dart';
+import '../widgets/ltr_text.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/write_feedback.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  // Says so plainly until the Firebase step: pretending would tell farmers
-  // that their records are backed up when they are not.
-  void _showNotConnected(BuildContext context) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      const SnackBar(
-        content: Text('یہ سہولت ابھی دستیاب نہیں · Not connected yet'),
-      ),
-    );
-
-  Future<void> _link(BuildContext context, {required bool isEmail}) async {
-    final contact = await showDialog<String>(
+  Future<void> _linkPhone(BuildContext context, WidgetRef ref) async {
+    final failure = await showDialog<AuthFailureReason>(
       context: context,
-      builder: (_) => LinkAccountDialog(isEmail: isEmail),
+      barrierDismissible: false, // A tap outside would lose the code.
+      builder: (_) => LinkPhoneDialog(auth: ref.read(authServiceProvider)),
     );
-    if (contact != null && context.mounted) _showNotConnected(context);
+    if (context.mounted) await _finishLink(context, ref, failure);
   }
+
+  Future<void> _linkGoogle(BuildContext context, WidgetRef ref) async {
+    AuthFailureReason? failure;
+    try {
+      await ref.read(authServiceProvider).linkGoogle();
+    } on AuthFailure catch (e) {
+      failure = e.reason;
+    }
+    if (context.mounted) await _finishLink(context, ref, failure);
+  }
+
+  Future<void> _finishLink(
+    BuildContext context,
+    WidgetRef ref,
+    AuthFailureReason? failure,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final sync = ref.read(cloudSyncProvider.notifier);
+    if (failure == AuthFailureReason.cancelled) return;
+    if (failure == AuthFailureReason.alreadyUsed) {
+      if (!await _askToOpenExisting(context)) return;
+      try {
+        await ref.read(authServiceProvider).openExisting();
+        failure = null;
+      } on AuthFailure catch (e) {
+        failure = e.reason;
+      }
+    }
+    if (failure != null) return _say(messenger, failure.urdu);
+    // A copy that was already running may still be using the guest account.
+    await sync.finishRunning();
+    final copied = await sync.syncNow();
+    _say(
+      messenger,
+      copied
+          ? 'اکاؤنٹ محفوظ ہو گیا'
+          : 'اکاؤنٹ محفوظ ہو گیا، ریکارڈ انٹرنیٹ ملنے پر سنک ہوگا',
+    );
+  }
+
+  Future<bool> _askToOpenExisting(BuildContext context) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('یہ اکاؤنٹ پہلے سے موجود ہے'),
+          content: const Text(
+            'کیا اس کا محفوظ ریکارڈ اس فون پر لانا ہے؟ '
+            'اس فون کا ریکارڈ بھی اسی اکاؤنٹ میں شامل ہو جائے گا۔',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('نہیں'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('ریکارڈ لائیں'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _syncNow(WidgetRef ref, ScaffoldMessengerState messenger) async {
+    final copied = await ref.read(cloudSyncProvider.notifier).syncNow();
+    _say(
+      messenger,
+      copied ? 'سب ریکارڈ محفوظ ہو گیا' : 'سنک نہیں ہو سکا، انٹرنیٹ چیک کریں',
+    );
+  }
+
+  void _say(ScaffoldMessengerState messenger, String message) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _setReminders(
     WidgetRef ref,
@@ -70,31 +138,32 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(profileRepositoryProvider);
-    final statuses = [
-      for (final c in ref.watch(cropsProvider).value ?? const [])
-        c.crop.syncStatus,
-      for (final p in ref.watch(problemsProvider).value ?? const [])
-        p.syncStatus,
-    ];
-    final pending = statuses.where((s) => s == SyncStatus.pending).length;
+    final counts =
+        ref.watch(syncCountsProvider).value ?? (pending: 0, synced: 0);
+    final syncing = ref.watch(cloudSyncProvider);
 
     return ListView(
       padding: const EdgeInsets.all(Gap.m),
       children: [
-        _AccountCard(isGuest: profile.isAnonymous),
+        _AccountCard(
+          isGuest: profile.isAnonymous,
+          contact: ref.read(authServiceProvider).current?.contact,
+        ),
         const SizedBox(height: Gap.s),
-        AppCard(
-          title: 'فون نمبر سے محفوظ کریں',
-          subtitle: 'Phone OTP',
-          icon: Icons.phone_android,
-          onTap: () => _link(context, isEmail: false),
-        ),
-        AppCard(
-          title: 'گوگل سے محفوظ کریں',
-          subtitle: 'Google Sign-In',
-          icon: Icons.account_circle_outlined,
-          onTap: () => _link(context, isEmail: true),
-        ),
+        if (profile.isAnonymous) ...[
+          AppCard(
+            title: 'فون نمبر سے محفوظ کریں',
+            subtitle: 'Phone OTP',
+            icon: Icons.phone_android,
+            onTap: () => _linkPhone(context, ref),
+          ),
+          AppCard(
+            title: 'گوگل سے محفوظ کریں',
+            subtitle: 'Google Sign-In',
+            icon: Icons.account_circle_outlined,
+            onTap: () => _linkGoogle(context, ref),
+          ),
+        ],
         Card(
           margin: const EdgeInsets.only(bottom: Gap.s),
           child: ListTile(
@@ -111,13 +180,11 @@ class SettingsScreen extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: Gap.s),
           child: ListTile(
             title: const Text('ڈیٹا کی سنکنگ'),
-            subtitle: Text(
-              '$pending باقی · ${statuses.length - pending} محفوظ',
-            ),
+            subtitle: Text('${counts.pending} باقی · ${counts.synced} محفوظ'),
             trailing: FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
-              onPressed: pending == 0 ? null : () => _showNotConnected(context),
-              child: const Text('ابھی سنک کریں'),
+              onPressed: syncing ? null : () => _syncNow(ref, messenger),
+              child: Text(syncing ? 'سنک ہو رہا ہے…' : 'ابھی سنک کریں'),
             ),
           ),
         ),
@@ -151,9 +218,10 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.isGuest});
+  const _AccountCard({required this.isGuest, this.contact});
 
   final bool isGuest;
+  final String? contact;
 
   @override
   Widget build(BuildContext context) {
@@ -186,6 +254,7 @@ class _AccountCard extends StatelessWidget {
                         : 'آپ کا ریکارڈ اکاؤنٹ کے ساتھ محفوظ ہے',
                     style: theme.textTheme.bodyMedium,
                   ),
+                  if (contact != null) LtrText(contact!),
                 ],
               ),
             ),

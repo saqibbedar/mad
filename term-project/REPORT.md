@@ -13,18 +13,18 @@ Last updated: 20 December 2026.
 | Local database: crops, problems, farm location, settings (Lab 3) | Done |
 | Urdu right-to-left layout | Done |
 | Weather, forecast and advice from Open-Meteo, with offline copy | Done |
-| Phone number and email validation | Done |
+| Phone number and SMS code validation | Done |
 | GPS, with district list as fallback | Done |
 | Camera, photos up to 500 KB on the phone | Done |
 | Reminders and phone dialler | Done |
-| Firebase sign-in, Firestore sync, account linking | Planned. The buttons say "not connected yet" |
+| Firebase sign-in, Firestore sync, account linking | Built and tested with fakes. Security rules still to be published, then checked on a phone |
 | CI, signed release, screenshots, demo GIF | Planned |
 
 ## 2. Requirements
 
 **Problem:** farmers with weak mobile data and low literacy cannot easily turn a weather forecast into a decision for their field.
 
-**User:** a small-scale farmer in Khyber Pakhtunkhwa with an entry-level Android phone.
+**User:** a small-scale farmer in Pakistan with an entry-level Android phone.
 
 **Pitch:** open the app and see, in one short Urdu sentence, whether to irrigate or spray today, even without internet.
 
@@ -73,7 +73,7 @@ flowchart LR
   H & C & P --> SET[Settings] --> L
 ```
 
-**Route guard:** a GoRouter `redirect` sends anyone without a saved farm back to Splash, which opens Farm Location. Only Splash, Farm Location and District Picker work before that. Once Firebase is added, the guard will also cover sign-in.
+**Route guard:** a GoRouter `redirect` sends anyone without a saved farm back to Splash, which opens Farm Location. Only Splash, Farm Location and District Picker work before that. There is no login screen: the app signs in as a guest in the background. A sign-in guard would lock out a farmer who opens the app for the first time without internet.
 
 **Changes from the wireframes**
 
@@ -92,18 +92,19 @@ lib/
 ├── domain/
 │   ├── entities/       # Crop, ProblemLog, Weather, UserProfile, ...
 │   ├── repositories/   # Contracts for stored and downloaded data
-│   ├── services/       # Contracts for GPS, photos, reminders, dialler
+│   ├── services/       # Contracts for sign-in, network, GPS, photos, reminders, dialler
 │   ├── usecases/       # WatchCrops, GetFarmingAdvice, LogProblem, ...
-│   └── validation/     # Phone number and email rules
+│   └── validation/     # Phone number and SMS code rules
 ├── data/
-│   ├── device/         # GPS, photo files, notifications, dialler
+│   ├── device/         # GPS, photo files, notifications, dialler, network state
 │   ├── local/          # Drift tables, database, seed data
-│   ├── remote/         # Open-Meteo client and Freezed models
+│   ├── remote/         # Open-Meteo client and Freezed models, Firebase Auth, Firestore
 │   └── repositories/   # Implementations of the contracts
 └── presentation/
     ├── providers.dart  # Riverpod providers
     ├── weather_provider.dart  # Weather Notifier: saved first, then refresh
     ├── reminders_provider.dart  # Keeps reminders in step with the crops
+    ├── cloud_sync_provider.dart  # Decides when to sync
     ├── camera/         # Rear camera behind a small interface
     ├── catalog.dart    # Urdu names, icons and colours for stored ids
     ├── screens/        # One file per screen
@@ -136,7 +137,19 @@ flowchart LR
   H --> A[GetFarmingAdvice]
 ```
 
-Screens never call Drift or HTTP. To change the data source, only the registration in `lib/app/di.dart` changes.
+How records reach the cloud:
+
+```mermaid
+flowchart LR
+  T[Change, internet back, app opened] --> S[CloudSync]
+  S --> U[SyncRecords]
+  U -->|1. guest or secured account| AU[AuthService]
+  U -->|2. newer records| R[CloudSyncRepository]
+  R <--> DB[(SQLite)]
+  R <-->|users/uid| FS[(Firestore)]
+```
+
+Screens never call Drift, HTTP or Firebase. To change the data source, only the registration in `lib/app/di.dart` changes.
 
 **State management: Riverpod.**
 
@@ -145,7 +158,7 @@ Screens never call Drift or HTTP. To change the data source, only the registrati
 
 ## 5. Data
 
-**Path:** Mixed. Drift (Path A) is the main source and Open-Meteo (Path C) is the second. Firestore (Path B) comes next.
+**Path:** Mixed. Drift (Path A) is the main source and Open-Meteo (Path C) is the second. Firestore (Path B) holds a copy of the farmer's records.
 
 ### Data map
 
@@ -163,7 +176,7 @@ Screens never call Drift or HTTP. To change the data source, only the registrati
 | Tag Problem | New problem and photo | Drift, phone storage | Add | Done |
 | Problem Log | Problems | Drift | Read, Search, Delete, Undo | Done |
 | Problem Detail | One problem and photo | Drift, phone storage | Read, Delete | Done |
-| Settings | Farm, theme, reminders, sync counts | Drift, Firebase | Read, Update | Drift done, Firebase to do |
+| Settings | Farm, theme, reminders, sync counts | Drift, Firebase | Read, Update | Done |
 
 ### Tables
 
@@ -185,11 +198,26 @@ Screens never call Drift or HTTP. To change the data source, only the registrati
 - **Ids are UUIDs made on the phone.** Records can be created offline and keep the same id in Firestore.
 - **Deleting sets `deletedAt`.** This makes Undo simple and lets a delete made offline reach the cloud later.
 - **Every change sets `syncStatus` back to pending,** so the sync step knows what to upload.
-- **Photos will stay on the phone.** Firebase Storage is not part of the free plan. Photos will not be restored on a new phone.
+- **Photos stay on the phone.** Firebase Storage is not part of the free plan. Photos will not be restored on a new phone.
 
 The stage and task days in `lib/data/local/seed_data.dart` are approximate. They need to be checked with an agriculture officer before release.
 
 Places are in `lib/data/local/seed_regions.dart`. Coordinates come from [GeoNames](https://www.geonames.org) (CC BY 4.0, credited in Settings). A GPS farm keeps its exact position and is named after the nearest bundled place within 100 km, which needs no internet. Near a district border this can be a town of the neighbouring district. The name is only a label: weather always uses the exact position.
+
+### Cloud copy
+
+| Document | Holds |
+| :--- | :--- |
+| `users/{uid}` | Farm location, reminder and theme settings |
+| `users/{uid}/crops/{id}` | Crop type, sowing date, `updatedAt`, `deletedAt` |
+| `users/{uid}/problem_logs/{id}` | Category, crop, note, weather, dates. No photo |
+
+- **When:** two seconds after a change, when the internet returns, when the app is opened, and from the button in Settings. No screen waits for it.
+- **How:** newer records are downloaded first, then the waiting ones are uploaded. The newest change of a record wins. This trusts the clocks of the phones.
+- **Failures:** a record is marked as synced only after Firestore accepts it, and only if it was not edited during the upload. One refused record does not hold back the others.
+- **Securing the account** with Google or a phone number keeps the same user id, so nothing has to move. If the Google account or number already belongs to another account, the app asks first, then opens that account and adds this phone's records to it. This is also how records return on a new phone.
+- **Security:** `firestore.rules` lets a user reach only `users/{own id}`, checks the fields and types, and refuses real deletes.
+- **Cost:** each sync reads all records of the user. This is fine for tens of records. With thousands it should download only what changed.
 
 ### Weather rules
 
@@ -263,9 +291,11 @@ Nothing is submitted until the value is valid.
 | Problem Log | Taps or swipes a card | Opens it, or deletes it with Undo |
 | Problem Detail | Taps delete and confirms | Deletes the problem and goes back |
 | Problem Detail | Taps the helpline | Opens the dialler |
-| Settings | Enters a wrong phone number or email | Shows what is expected and stays |
-| Settings | Enters a correct one | Says it is not connected yet |
-| Settings | Taps "sync now" | Says it is not connected yet |
+| Settings | Enters a wrong phone number or code | Shows what is expected and stays |
+| Settings | Enters a correct number, then the SMS code | Secures the account |
+| Settings | Taps Google and picks an account | Secures the account |
+| Settings | Picks an account that already has records | Asks before bringing them to this phone |
+| Settings | Taps "sync now" | Syncs and says whether it worked |
 | Settings | Changes a switch | Saves it; the dark theme applies at once |
 
 ## 7. Layout
@@ -276,26 +306,28 @@ Nothing is submitted until the value is valid.
 
 ## 8. Quality
 
-`flutter test` runs 137 tests. Line coverage is 89.3%, not counting generated code (20 December 2026).
+`flutter test` runs 152 tests. Line coverage is 86.8%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
 | Unit: crop stage and tasks | 5 | Stage boundaries, due tasks, dates in the future |
 | Unit: advice rules | 3 | Each limit, and rules that apply together |
-| Unit: input validation | 4 | Accepted and refused phone numbers and emails |
+| Unit: input validation | 4 | Accepted and refused phone numbers and SMS codes |
 | Unit: reminders | 3 | Right day and hour, past tasks left out |
 | Unit: logging a problem | 3 | Photo handling when saving works and when it fails |
 | Unit: naming a GPS farm | 3 | Known positions in seven regions, positions far from any town, list checks |
 | Unit: photo files | 3 | Size limit, rotation, deleting |
 | Unit: weather | 10 | Reading a real answer, bad answers, age, cache, timeout |
 | Unit: database repositories | 12 | Add, edit, delete, undo, sync flags, data after reopening the database and after an update |
-| Widget: user flows | 17 | First run, route guard, add, delete, failures with Retry, settings |
+| Unit: cloud sync | 11 | Upload, restore on a new phone, deletes, newest change wins, offline, refused records, switching accounts |
+| Widget: user flows | 12 | First run, route guard, add, delete, failures with Retry, settings |
+| Widget: account and sync | 9 | Phone and Google linking, existing accounts, automatic and manual sync |
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
 | Widget: hardware | 17 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |
 | Integration | 0 | Planned |
 
-The thin classes that call the GPS, camera, notification and dialler plugins are not covered by these tests. They have to be checked on a real phone.
+The thin classes that call the GPS, camera, notification, dialler, Firebase and network plugins are not covered by these tests. They have to be checked on a real phone.
 
 **Accessibility:** the camera shutter was a plain shape with no label, so a screen reader could not announce it. It is now a labelled button. Icon buttons have Urdu tooltips.
 
@@ -305,16 +337,22 @@ The thin classes that call the GPS, camera, notification and dialler plugins are
 
 **The red screen in Settings.** Tapping Cancel in the phone or Google dialog crashed the app with `_dependents.isEmpty`. The code disposed the text controller as soon as `showDialog` returned, but the dialog was still on screen playing its closing animation. The fix was to make the dialog a widget that owns its controller, so Flutter disposes it at the right time. A test now covers it.
 
+**A default value that SQLite ignored.** The profile table has one row with id 1, set as a default. SQLite counts up such a key by itself and ignores the default, so the first sign-in added a second profile row. The sync tests found it before any user did. The id is now written explicitly.
+
 **Urdu needs more height than English.** The Home tiles had a fixed height and fitted English text. They overflowed as soon as the app used Urdu typography. Fixed heights now scale with the text size.
 
 ## 10. To do
 
-1. Firebase: sign-in, Firestore sync, security rules, account linking
+1. Firebase: publish the security rules, then check sign-in, sync and linking on a phone
 2. Integration test, demo of offline mode, screenshots of each state
 3. GitHub Actions for code quality and tests, signed release, milestone tags
 4. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
 
 ## 11. Developer notes
+
+Firebase settings are in `lib/firebase_options.dart`, which is not a secret. If it is missing, run `flutterfire configure`. `google-services.json` is not needed and is ignored by git. Google and phone sign-in work only in builds signed with a key whose SHA-1 and SHA-256 are registered in the Firebase console, so every developer and the release key must be added there.
+
+Publish changed rules with `firebase deploy --only firestore:rules`.
 
 After changing a table in `lib/data/local/tables.dart`, raise `schemaVersion` and add a migration. After changing a table or a Freezed model, run:
 

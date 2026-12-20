@@ -25,35 +25,14 @@ void main() {
     }
   });
 
-  test('accepts normal email addresses', () {
-    for (final ok in [
-      'a@b.pk',
-      'first.last+farm@mail.example.com',
-      "o'neil@example.org",
-      ' name@example.com ',
-    ]) {
-      expect(validateEmail(ok), isNull, reason: ok);
+  test('an SMS code has six digits', () {
+    expect(validateSmsCode('123456'), isNull);
+    for (final bad in [null, '', '12345', '1234567', '12345a']) {
+      expect(validateSmsCode(bad), isNotNull, reason: '$bad');
     }
   });
 
-  test('refuses malformed email addresses', () {
-    for (final bad in [
-      null,
-      '',
-      'name',
-      'name@',
-      '@example.com',
-      'name@example',
-      'name@@example.com',
-      'na me@example.com',
-      'name@example..com',
-      '.name@example.com',
-      'name.@example.com',
-      'a..b@example.com',
-      'name@-example.com',
-      'name@example.com.',
-    ]) {
-      expect(validateEmail(bad), isNotNull, reason: '$bad');
-    }
+  test('numbers are sent in international form', () {
+    expect(toInternational(' 03001234567 '), '+923001234567');
   });
 }

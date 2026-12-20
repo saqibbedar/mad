@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase: lib/firebase_options.dart is enough, and this file holds an API key
+/android/app/google-services.json
+firestore-debug.log
+firebase-debug.log
+.firebase/

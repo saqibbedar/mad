@@ -12,16 +12,17 @@ Farmers in rural areas often have weak mobile data and little time to read long 
 - **7-day forecast** with large pictograms.
 - **Crop calendar:** pick a crop and a sowing date; the app works out the stage, lists the upcoming tasks and reminds you on the day.
 - **Problem log:** record a field problem by photo and category, with the weather of that day.
+- **Backup:** records are copied to the cloud when there is internet, and return on a new phone after securing the account with Google or a phone number. Photos stay on the phone.
 - **Urdu, right-to-left interface.**
 - **Works offline:** every screen reads from a database on the phone.
 
 The app never recommends chemicals, brands or doses. It refers farmers to their local agriculture officer.
 
-> **In development.** Everything that runs on the phone works today: weather with an offline copy, GPS, crop calendar with reminders, and the photo log. Sign-in and cloud backup are being added. See the [status table](./REPORT.md#1-status).
+> **In development.** Weather with an offline copy, GPS, crop calendar with reminders, and the photo log work today. Cloud backup is being tested. See the [status table](./REPORT.md#1-status).
 
 ## Built with
 
-Flutter, Riverpod, GoRouter, Drift (SQLite), Freezed and get_it. Weather data by [Open-Meteo](https://open-meteo.com/). Firebase is next.
+Flutter, Riverpod, GoRouter, Drift (SQLite), Freezed, get_it and Firebase (Auth, Firestore). Weather data by [Open-Meteo](https://open-meteo.com/).
 
 ## Run it
 
@@ -33,6 +34,8 @@ cd mad/term-project
 flutter pub get
 flutter run
 ```
+
+If `lib/firebase_options.dart` is missing, run `flutterfire configure` to create it.
 
 Run the tests with `flutter test`.
 

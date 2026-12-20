@@ -1,4 +1,4 @@
-package com.example.crop_and_weather_advisor
+package com.saqibbedar.cropadvisor
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -147,6 +148,8 @@ class _TagProblemScreenState extends ConsumerState<TagProblemScreen> {
             const SizedBox(height: Gap.m),
             TextField(
               controller: _note,
+              // Well under what the security rules accept.
+              inputFormatters: [LengthLimitingTextInputFormatter(1000)],
               decoration: const InputDecoration(labelText: 'نوٹ (اختیاری)'),
             ),
             const SizedBox(height: Gap.l),

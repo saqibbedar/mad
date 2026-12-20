@@ -3,10 +3,14 @@ import 'dart:convert';
 import 'package:crop_and_weather_advisor/app/di.dart';
 import 'package:crop_and_weather_advisor/app/router.dart';
 import 'package:crop_and_weather_advisor/data/local/app_database.dart';
+import 'package:crop_and_weather_advisor/data/repositories/cloud_sync_repository.dart';
 import 'package:crop_and_weather_advisor/domain/repositories/crops_repository.dart';
 import 'package:crop_and_weather_advisor/domain/repositories/problems_repository.dart';
 import 'package:crop_and_weather_advisor/domain/repositories/profile_repository.dart';
+import 'package:crop_and_weather_advisor/domain/repositories/sync_repository.dart';
+import 'package:crop_and_weather_advisor/domain/services/auth_service.dart';
 import 'package:crop_and_weather_advisor/domain/services/location_service.dart';
+import 'package:crop_and_weather_advisor/domain/services/network_monitor.dart';
 import 'package:crop_and_weather_advisor/domain/services/phone_dialler.dart';
 import 'package:crop_and_weather_advisor/domain/services/photo_store.dart';
 import 'package:crop_and_weather_advisor/domain/services/reminder_service.dart';
@@ -21,6 +25,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import '../fakes.dart';
+
+export '../fakes.dart';
 
 CropsRepository get crops => getIt();
 ProblemsRepository get problems => getIt();
@@ -169,6 +177,9 @@ late FakeCamera camera;
 late FakePhotos photos;
 late FakeReminders reminders;
 late FakeDialler dialler;
+late FakeAuth auth;
+late FakeCloud cloud;
+late FakeNetwork network;
 
 /// A fresh in-memory database, with a fake network and fake phone hardware
 /// behind the real repositories.
@@ -185,6 +196,11 @@ Future<void> setUpApp({http.Client? client}) async {
   );
   getIt
     ..allowReassignment = true
+    ..registerSingleton<AuthService>(auth = FakeAuth())
+    ..registerSingleton<NetworkMonitor>(network = FakeNetwork())
+    ..registerSingleton<SyncRepository>(
+      CloudSyncRepository(getIt(), cloud = FakeCloud()),
+    )
     ..registerSingleton<LocationService>(location = FakeLocation())
     ..registerSingleton<PhotoStore>(photos = FakePhotos())
     ..registerSingleton<ReminderService>(reminders = FakeReminders())

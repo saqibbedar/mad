@@ -221,53 +221,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (final button in ['فون نمبر سے محفوظ کریں', 'گوگل سے محفوظ کریں']) {
-      testWidgets('Cancel closes the dialog cleanly: $button', (tester) async {
-        await openSettings(tester);
-        await tapText(tester, button);
-        await tester.showKeyboard(find.byType(TextFormField));
-        await tapText(tester, 'Cancel');
-        expect(tester.takeException(), isNull);
-        expect(find.byType(AlertDialog), findsNothing);
-      });
-    }
-
-    testWidgets('a wrong phone number is refused, a correct one accepted', (
-      tester,
-    ) async {
-      await openSettings(tester);
-      await tapText(tester, 'فون نمبر سے محفوظ کریں');
-      final field = find.byType(TextFormField);
-
-      for (final wrong in ['', '0300123456', '04001234567']) {
-        await tester.enterText(field, wrong);
-        await tapText(tester, 'Link');
-        expect(find.textContaining('11 ہندسوں'), findsOneWidget);
-      }
-
-      // Letters, dashes and a twelfth digit cannot be typed at all.
-      await tester.enterText(field, '');
-      await tester.enterText(field, '0300-1234567x89');
-      expect(find.text('03001234567'), findsOneWidget);
-      await tapText(tester, 'Link');
-      expect(find.byType(AlertDialog), findsNothing);
-    });
-
-    testWidgets('a wrong email is refused, a correct one accepted', (
-      tester,
-    ) async {
-      await openSettings(tester);
-      await tapText(tester, 'گوگل سے محفوظ کریں');
-      final field = find.byType(TextFormField);
-      await tester.enterText(field, 'farmer@example');
-      await tapText(tester, 'Link');
-      expect(find.textContaining('درست ای میل'), findsOneWidget);
-
-      await tester.enterText(field, 'farmer@example.com');
-      await tapText(tester, 'Link');
-      expect(find.byType(AlertDialog), findsNothing);
-    });
-
     testWidgets('changing the farm returns to Settings', (tester) async {
       await openSettings(tester);
       await tapText(tester, 'تبدیل کریں');
@@ -286,15 +239,6 @@ void main() {
       await pumpApp(tester);
       final context = tester.element(find.byType(HomeScreen));
       expect(Theme.of(context).brightness, Brightness.dark);
-    });
-
-    testWidgets('sync never claims success without a cloud', (tester) async {
-      await tester.runAsync(() => problems.add(category: 'pests'));
-      await openSettings(tester);
-      expect(find.text('1 باقی · 0 محفوظ'), findsOneWidget);
-      await tapText(tester, 'ابھی سنک کریں');
-      expect(find.textContaining('Not connected yet'), findsOneWidget);
-      expect(find.text('1 باقی · 0 محفوظ'), findsOneWidget);
     });
   });
 }
