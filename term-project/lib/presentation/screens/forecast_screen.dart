@@ -1,83 +1,94 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/spacing.dart';
-import '../providers.dart';
-import '../sample_weather.dart';
+import '../../domain/entities/weather.dart';
+import '../catalog.dart';
 import '../widgets/ltr_text.dart';
 import '../widgets/screen_body.dart';
-import '../widgets/shared_components.dart';
+import '../widgets/weather_body.dart';
 
-class ForecastScreen extends ConsumerWidget {
+class ForecastScreen extends StatelessWidget {
   const ForecastScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final lastUpdated = ref.watch(homeProvider).lastUpdatedLabel;
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('سات دن کا موسم')),
       body: ScreenBody(
-        child: ListView(
-          padding: const EdgeInsets.all(Gap.m),
+        child: WeatherBody(
+          builder: (weather, now) => [
+            for (final (i, day) in weather.daysFrom(now).indexed)
+              _DayCard(day: day, isToday: i == 0),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.day, required this.isToday});
+
+  final DailyWeather day;
+  final bool isToday;
+
+  int get _drops => switch (day.rainChancePct) {
+    >= 75 => 3,
+    >= 50 => 2,
+    >= 20 => 1,
+    _ => 0,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
+    return Card(
+      margin: const EdgeInsets.only(bottom: Gap.s),
+      child: Padding(
+        padding: const EdgeInsets.all(Gap.m),
+        child: Row(
           children: [
-            LastUpdatedBanner(label: lastUpdated),
-            const SizedBox(height: Gap.m),
-            for (final day in sampleWeeklyForecast)
-              Card(
-                margin: const EdgeInsets.only(bottom: Gap.s),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Gap.m,
-                    vertical: Gap.m,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isToday ? 'آج' : formatWeekday(day.date),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              day.urduDay,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              day.englishDay,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(day.icon, color: theme.colorScheme.primary),
-                      const SizedBox(width: Gap.m),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List.generate(
-                          day.rainDrops,
-                          (_) => Icon(
-                            Icons.water_drop,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Gap.m),
-                      LtrText(
-                        '${day.highC}° / ${day.lowC}°',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    day.condition.urdu,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
+                ],
+              ),
+            ),
+            Icon(day.condition.icon, color: color),
+            const SizedBox(width: Gap.m),
+            Semantics(
+              label: 'بارش ${day.rainChancePct}%',
+              child: SizedBox(
+                width: 48,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _drops; i++)
+                      Icon(Icons.water_drop, size: 16, color: color),
+                  ],
                 ),
               ),
+            ),
+            const SizedBox(width: Gap.m),
+            LtrText(
+              '${day.highC.round()}° / ${day.lowC.round()}°',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),

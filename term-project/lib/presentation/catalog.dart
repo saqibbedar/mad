@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../domain/entities/crop_lifecycle.dart';
+import '../domain/entities/weather.dart';
+import '../domain/usecases/get_farming_advice.dart';
 
 // How the ids stored in the database look on screen.
 
@@ -106,6 +108,65 @@ extension MilestoneLabel on MilestoneKind {
     MilestoneKind.weeding => Icons.yard_outlined,
     MilestoneKind.inspection => Icons.search,
     MilestoneKind.harvest => Icons.agriculture,
+  };
+}
+
+extension WeatherConditionLabel on WeatherCondition {
+  String get urdu => switch (this) {
+    WeatherCondition.clear => 'صاف موسم',
+    WeatherCondition.cloudy => 'بادل',
+    WeatherCondition.fog => 'دھند',
+    WeatherCondition.rain => 'بارش',
+    WeatherCondition.snow => 'برف باری',
+    WeatherCondition.thunderstorm => 'گرج چمک',
+  };
+
+  IconData get icon => switch (this) {
+    WeatherCondition.clear => Icons.wb_sunny_outlined,
+    WeatherCondition.cloudy => Icons.cloud_outlined,
+    WeatherCondition.fog => Icons.foggy,
+    WeatherCondition.rain => Icons.umbrella_outlined,
+    WeatherCondition.snow => Icons.ac_unit,
+    WeatherCondition.thunderstorm => Icons.thunderstorm_outlined,
+  };
+}
+
+extension FarmingAdviceLabel on FarmingAdvice {
+  String get urdu => switch (this) {
+    FarmingAdvice.delayIrrigation => 'آج بارش کا امکان ہے، آبپاشی روک دیں',
+    FarmingAdvice.avoidSpraying => 'تیز ہوا چلے گی، سپرے نہ کریں',
+    FarmingAdvice.irrigate => 'شدید گرمی ہے، فصل کو پانی دیں',
+    FarmingAdvice.noRisk => 'آج موسم کا کوئی خاص خطرہ نہیں',
+  };
+
+  IconData get icon => switch (this) {
+    FarmingAdvice.delayIrrigation => Icons.water_drop_outlined,
+    FarmingAdvice.avoidSpraying => Icons.air,
+    FarmingAdvice.irrigate => Icons.local_fire_department_outlined,
+    FarmingAdvice.noRisk => Icons.check_circle_outline,
+  };
+
+  Color get color => switch (this) {
+    FarmingAdvice.delayIrrigation => const Color(0xFF1565C0),
+    FarmingAdvice.avoidSpraying => const Color(0xFFEF6C00),
+    FarmingAdvice.irrigate => const Color(0xFFC62828),
+    FarmingAdvice.noRisk => const Color(0xFF2E7D32),
+  };
+}
+
+const _urduWeekdays = ['پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ', 'اتوار'];
+
+String formatWeekday(DateTime d) => _urduWeekdays[d.weekday - 1];
+
+/// "Last updated" in words, for example "2 hours ago".
+String formatAge(DateTime time, DateTime now) {
+  final age = now.difference(time);
+  if (age.isNegative) return formatDate(time);
+  return switch (age) {
+    Duration(inMinutes: < 1) => 'ابھی',
+    Duration(inHours: < 1) => '${age.inMinutes} منٹ پہلے',
+    Duration(inDays: < 1) => '${age.inHours} گھنٹے پہلے',
+    _ => '${age.inDays} دن پہلے',
   };
 }
 

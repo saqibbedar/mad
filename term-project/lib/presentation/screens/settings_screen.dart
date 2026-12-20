@@ -123,7 +123,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: Gap.m),
         Text(
-          'v1.0',
+          'v1.0 · Weather data by Open-Meteo.com',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

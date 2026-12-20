@@ -99,10 +99,7 @@ class ImagePlaceholder extends StatelessWidget {
 }
 
 class LastUpdatedBanner extends StatelessWidget {
-  const LastUpdatedBanner({
-    super.key,
-    this.label = 'آخری اپ ڈیٹ: ۲ گھنٹے پہلے',
-  });
+  const LastUpdatedBanner({super.key, required this.label});
 
   final String label;
 

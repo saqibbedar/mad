@@ -4,13 +4,15 @@ import 'sync_status.dart';
 class WeatherSnapshot {
   const WeatherSnapshot({
     required this.tempC,
-    required this.humidityPct,
     required this.rainMm,
     required this.windKmh,
+    this.humidityPct,
   });
 
   final double tempC;
-  final int humidityPct;
+
+  /// Null when the saved forecast was too old to know it.
+  final int? humidityPct;
   final double rainMm;
   final double windKmh;
 }

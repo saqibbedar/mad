@@ -49,13 +49,8 @@ class _TagProblemScreenState extends ConsumerState<TagProblemScreen> {
     final saved = await tryWrite(
       messenger,
       () => ref
-          .read(problemsRepositoryProvider)
-          .add(
-            category: category.id,
-            cropId: crop?.id,
-            cropType: crop?.cropType,
-            note: _note.text,
-          ),
+          .read(logProblemProvider)
+          .call(category: category.id, crop: crop, note: _note.text),
     );
     if (!mounted) return;
     if (!saved) {

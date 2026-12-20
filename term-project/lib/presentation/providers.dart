@@ -8,13 +8,14 @@ import '../domain/entities/user_profile.dart';
 import '../domain/repositories/crops_repository.dart';
 import '../domain/repositories/problems_repository.dart';
 import '../domain/repositories/profile_repository.dart';
+import '../domain/usecases/log_problem.dart';
 import '../domain/usecases/watch_crops.dart';
-import 'sample_weather.dart';
 
 // Event handlers write through these.
 final cropsRepositoryProvider = Provider<CropsRepository>((_) => getIt());
 final problemsRepositoryProvider = Provider<ProblemsRepository>((_) => getIt());
 final profileRepositoryProvider = Provider<ProfileRepository>((_) => getIt());
+final logProblemProvider = Provider<LogProblem>((_) => getIt());
 
 // Screens read these. Each one emits again after every database change.
 final cropsProvider = StreamProvider<List<CropProgress>>(
@@ -28,33 +29,4 @@ final profileProvider = StreamProvider<UserProfile>(
 );
 final regionsProvider = FutureProvider<List<Region>>(
   (ref) => ref.watch(profileRepositoryProvider).regions(),
-);
-
-/// Sample weather until the Open-Meteo step replaces it.
-class HomeState {
-  const HomeState({
-    this.viewMode = HomeViewMode.data,
-    this.lastUpdatedLabel = 'آخری اپ ڈیٹ: ۲ گھنٹے پہلے',
-  });
-
-  final HomeViewMode viewMode;
-  final String lastUpdatedLabel;
-}
-
-class HomeNotifier extends Notifier<HomeState> {
-  @override
-  HomeState build() => const HomeState();
-
-  Future<void> refreshWeather() async {
-    state = HomeState(
-      viewMode: HomeViewMode.loading,
-      lastUpdatedLabel: state.lastUpdatedLabel,
-    );
-    await Future<void>.delayed(const Duration(seconds: 1));
-    state = const HomeState(lastUpdatedLabel: 'آخری اپ ڈیٹ: ابھی');
-  }
-}
-
-final homeProvider = NotifierProvider<HomeNotifier, HomeState>(
-  HomeNotifier.new,
 );

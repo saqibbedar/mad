@@ -92,7 +92,7 @@ class DriftProblemsRepository implements ProblemsRepository {
     final m = jsonDecode(json) as Map<String, dynamic>;
     return WeatherSnapshot(
       tempC: (m['tempC'] as num).toDouble(),
-      humidityPct: (m['humidityPct'] as num).round(),
+      humidityPct: (m['humidityPct'] as num?)?.round(),
       rainMm: (m['rainMm'] as num).toDouble(),
       windKmh: (m['windKmh'] as num).toDouble(),
     );

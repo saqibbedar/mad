@@ -146,7 +146,12 @@ class _Details extends StatelessWidget {
                 : Row(
                     children: [
                       _Stat('${weather.tempC.round()}°', 'درجہ حرارت'),
-                      _Stat('${weather.humidityPct}%', 'نمی'),
+                      _Stat(
+                        weather.humidityPct == null
+                            ? '—'
+                            : '${weather.humidityPct}%',
+                        'نمی',
+                      ),
                       _Stat('${weather.rainMm} mm', 'بارش'),
                       _Stat('${weather.windKmh.round()} km/h', 'ہوا'),
                     ],

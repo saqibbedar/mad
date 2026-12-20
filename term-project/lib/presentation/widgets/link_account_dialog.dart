@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../domain/validation/contact_validation.dart';
 
 /// Asks for an email or a phone number and returns it, or null on Cancel.
 ///
@@ -14,9 +17,6 @@ class LinkAccountDialog extends StatefulWidget {
 }
 
 class _LinkAccountDialogState extends State<LinkAccountDialog> {
-  static final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  static final _phone = RegExp(r'^\+?\d{10,14}$');
-
   final _formKey = GlobalKey<FormState>();
   final _controller = TextEditingController();
 
@@ -24,14 +24,6 @@ class _LinkAccountDialogState extends State<LinkAccountDialog> {
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  String? _validate(String? value) {
-    final text = value?.trim() ?? '';
-    if (widget.isEmail) {
-      return _email.hasMatch(text) ? null : 'Please enter a valid email';
-    }
-    return _phone.hasMatch(text) ? null : 'Enter at least 10 digits';
   }
 
   void _submit() {
@@ -55,8 +47,19 @@ class _LinkAccountDialogState extends State<LinkAccountDialog> {
               : TextInputType.phone,
           decoration: InputDecoration(
             labelText: isEmail ? 'Email' : 'Phone number',
+            hintText: isEmail ? 'name@example.com' : '03XXXXXXXXX',
+            hintTextDirection: TextDirection.ltr,
+            errorMaxLines: 3,
           ),
-          validator: _validate,
+          inputFormatters: isEmail
+              ? [FilteringTextInputFormatter.deny(RegExp(r'\s'))]
+              : [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(11),
+                ],
+          autovalidateMode: AutovalidateMode.onUnfocus,
+          onFieldSubmitted: (_) => _submit(),
+          validator: isEmail ? validateEmail : validatePakistaniMobile,
         ),
       ),
       actions: [
