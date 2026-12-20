@@ -17,11 +17,11 @@ Farmers in rural areas often have weak mobile data and little time to read long 
 
 The app never recommends chemicals, brands or doses. It refers farmers to their local agriculture officer.
 
-> **In development.** Crops, problems, farm location and settings are stored on the phone today. Live weather, GPS, camera, reminders and cloud backup are being added. See the [status table](./REPORT.md#1-status).
+> **In development.** Live weather with an offline copy, the crop calendar, the problem log and settings work today. GPS, camera, reminders and cloud backup are being added. See the [status table](./REPORT.md#1-status).
 
 ## Built with
 
-Flutter, Riverpod, GoRouter, Drift (SQLite) and get_it. Open-Meteo and Firebase are next.
+Flutter, Riverpod, GoRouter, Drift (SQLite), Freezed and get_it. Weather data by [Open-Meteo](https://open-meteo.com/). Firebase is next.
 
 ## Run it
 

@@ -12,8 +12,9 @@ Last updated: 20 December 2026.
 | Events and responsive layout (Lab 2) | Done |
 | Local database: crops, problems, farm location, settings (Lab 3) | Done |
 | Urdu right-to-left layout | Done |
-| Weather, forecast and advice from Open-Meteo | Next. Home and Forecast show sample weather |
-| GPS | Planned. The button saves fixed coordinates |
+| Weather, forecast and advice from Open-Meteo, with offline copy | Done |
+| Phone number and email validation | Done |
+| GPS | Next. The button saves fixed coordinates |
 | Camera, photo storage | Planned. The shutter opens the tag screen without a photo |
 | Reminders, phone dialler | Planned. The reminder switch is saved but schedules nothing |
 | Firebase sign-in, Firestore sync, account linking | Planned. The buttons say "not connected yet" |
@@ -89,14 +90,17 @@ lib/
 ├── main.dart
 ├── app/            # Router, theme, spacing, dependency setup (get_it)
 ├── domain/
-│   ├── entities/       # Crop, ProblemLog, UserProfile, ...
+│   ├── entities/       # Crop, ProblemLog, Weather, UserProfile, ...
 │   ├── repositories/   # Contracts the rest of the app depends on
-│   └── usecases/       # WatchCrops, CalculateCropProgress
+│   ├── usecases/       # WatchCrops, GetFarmingAdvice, LogProblem, ...
+│   └── validation/     # Phone number and email rules
 ├── data/
 │   ├── local/          # Drift tables, database, seed data
-│   └── repositories/   # Drift implementations of the contracts
+│   ├── remote/         # Open-Meteo client and Freezed models
+│   └── repositories/   # Implementations of the contracts
 └── presentation/
     ├── providers.dart  # Riverpod providers
+    ├── weather_provider.dart  # Weather Notifier: saved first, then refresh
     ├── catalog.dart    # Urdu names, icons and colours for stored ids
     ├── screens/        # One file per screen
     └── widgets/        # Shared components
@@ -115,7 +119,20 @@ flowchart LR
   DB -.->|emits after every change| UI
 ```
 
-Screens never call Drift. To change the data source, only the registration in `lib/app/di.dart` changes.
+How the weather reaches Home:
+
+```mermaid
+flowchart LR
+  H[HomeScreen] -->|watches| N[WeatherNotifier]
+  N --> R[WeatherRepository]
+  R --> C[CachedWeatherRepository]
+  C -->|1. saved copy| DB[(SQLite)]
+  C -->|2. when older than 3 hours| API[Open-Meteo]
+  API -->|checked, then saved| DB
+  H --> A[GetFarmingAdvice]
+```
+
+Screens never call Drift or HTTP. To change the data source, only the registration in `lib/app/di.dart` changes.
 
 **State management: Riverpod.**
 
@@ -124,7 +141,7 @@ Screens never call Drift. To change the data source, only the registration in `l
 
 ## 5. Data
 
-**Path:** Mixed. Drift (Path A) is the main source. Open-Meteo (Path C) and Firestore (Path B) come next.
+**Path:** Mixed. Drift (Path A) is the main source and Open-Meteo (Path C) is the second. Firestore (Path B) comes next.
 
 ### Data map
 
@@ -133,13 +150,13 @@ Screens never call Drift. To change the data source, only the registration in `l
 | Splash | Saved farm | Drift | Read | Done |
 | Farm Location | Coordinates | Drift, GPS | Read, Update | Drift done, GPS to do |
 | District Picker | Districts, chosen district | Drift | Read, Update | Done |
-| Home | Weather, advice | Open-Meteo, cached in Drift | Read | To do |
-| 7-Day Forecast | Daily weather | Same cache as Home | Read | To do |
+| Home | Weather, advice | Open-Meteo, cached in Drift | Read | Done |
+| 7-Day Forecast | Daily weather | Same cache as Home | Read | Done |
 | My Crops | Crops, stage | Drift | Read, Delete, Undo | Done |
 | Add Crop | New crop | Drift | Add | Done |
 | Crop Detail | One crop, tasks | Drift | Read, Update, Delete | Done |
 | Camera | Photo | Phone storage | Add | To do |
-| Tag Problem | New problem | Drift | Add | Done, except photo and weather |
+| Tag Problem | New problem | Drift | Add | Done, except photo |
 | Problem Log | Problems | Drift | Read, Search, Delete, Undo | Done |
 | Problem Detail | One problem | Drift | Read, Delete | Done, except photo and dialler |
 | Settings | Farm, theme, reminders, sync counts | Drift, Firebase | Read, Update | Drift done, Firebase to do |
@@ -154,7 +171,7 @@ Screens never call Drift. To change the data source, only the registration in `l
 | `crop_lifecycle` | Days on which each stage starts and ends | `cropType`, `stage`, `startDay`, `endDay` |
 | `crop_milestones` | Care tasks per crop | `cropType`, `kind`, `day`, `repeatEveryDays` |
 | `problem_logs` | Logged problems | `id`, `category`, `cropId`, `cropType`, `note`, `photoPath`, `remoteUrl`, `weatherSnapshot`, `loggedAt`, `deletedAt` |
-| `weather_cache` | Last forecast per location (not used yet) | `lat`, `lng`, `payloadJson`, `lastUpdated` |
+| `weather_cache` | Last forecast per location | `lat`, `lng`, `payloadJson`, `lastUpdated` |
 
 `user_profile`, `crops` and `problem_logs` also have `updatedAt` and `syncStatus`.
 
@@ -168,11 +185,36 @@ Screens never call Drift. To change the data source, only the registration in `l
 
 The stage and task days in `lib/data/local/seed_data.dart` are approximate. They need to be checked with an agriculture officer before release.
 
+### Weather rules
+
+- The saved forecast is shown at once. The app asks Open-Meteo again only when it is 3 hours old, also when the user taps refresh.
+- A request is given up after 8 seconds. An answer is checked before it is saved, so a bad one never replaces a good forecast.
+- Offline, the saved forecast stays on screen with its age. The "current" temperature and humidity are hidden after 6 hours, because they no longer describe now.
+- The offline message appears only when there is no connection and no saved forecast for today.
+
+| Condition today | Advice |
+| :--- | :--- |
+| Rain chance 60% or more | Delay irrigation |
+| Wind 20 km/h or more | Do not spray |
+| 40°C or more, and rain is not likely | Irrigate |
+| None of these | No particular weather risk |
+
+The SRS asks for the first three rules. We added "rain is not likely" to the heat rule, so the app never says "irrigate" and "delay irrigation" on the same day.
+
+### Input validation
+
+| Field | Rule |
+| :--- | :--- |
+| Mobile number | Pakistani mobile: exactly 11 digits starting with 03. Only digits can be typed |
+| Email | `name@domain.tld`, without spaces or misplaced dots |
+
+Nothing is submitted until the value is valid.
+
 ### Loading, empty and error states
 
 | State | What the user sees |
 | :--- | :--- |
-| Loading | A progress indicator |
+| Loading | A progress indicator, or grey placeholder blocks for weather |
 | Empty | An icon and what to do next |
 | Read failed | A message and a Retry button |
 | Write failed | "Could not save", and the form stays open |
@@ -186,7 +228,8 @@ The stage and task days in `lib/data/local/seed_data.dart` are approximate. They
 | Farm Location | Taps "pick district" | Opens District Picker |
 | District Picker | Types in the search box | Filters the list |
 | District Picker | Selects a district and confirms | Saves it and returns |
-| Home | Taps refresh | Shows loading, then the weather |
+| Home | Taps refresh | Fetches new weather, or says it is up to date or offline |
+| Home | Returns to the app | Refreshes weather older than 3 hours |
 | Home | Taps the place name, gear or 7-day button | Opens District Picker, Settings or Forecast |
 | My Crops | Taps + or a card | Opens Add Crop or that crop |
 | My Crops | Swipes a card | Deletes it and offers Undo |
@@ -201,7 +244,8 @@ The stage and task days in `lib/data/local/seed_data.dart` are approximate. They
 | Problem Log | Taps or swipes a card | Opens it, or deletes it with Undo |
 | Problem Detail | Taps delete and confirms | Deletes the problem and goes back |
 | Problem Detail | Taps contact | Shows the helpline number |
-| Settings | Taps phone or Google | Checks the input, then says it is not connected yet |
+| Settings | Enters a wrong phone number or email | Shows what is expected and stays |
+| Settings | Enters a correct one | Says it is not connected yet |
 | Settings | Taps "sync now" | Says it is not connected yet |
 | Settings | Changes a switch | Saves it; the dark theme applies at once |
 
@@ -213,13 +257,17 @@ The stage and task days in `lib/data/local/seed_data.dart` are approximate. They
 
 ## 8. Quality
 
-`flutter test` runs 78 tests. Line coverage is 86.7%, not counting generated code (20 December 2026).
+`flutter test` runs 106 tests. Line coverage is 90.3%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
 | Unit: crop stage and tasks | 5 | Stage boundaries, due tasks, dates in the future |
-| Unit: repositories | 10 | Add, edit, delete, undo, sync flags, data after reopening the database |
-| Widget: user flows | 15 | First run, route guard, add, delete, failures with Retry, settings |
+| Unit: advice rules | 3 | Each limit, and rules that apply together |
+| Unit: input validation | 4 | Accepted and refused phone numbers and emails |
+| Unit: weather | 10 | Reading a real answer, bad answers, age, cache, timeout |
+| Unit: database repositories | 10 | Add, edit, delete, undo, sync flags, data after reopening the database |
+| Widget: user flows | 17 | First run, route guard, add, delete, failures with Retry, settings |
+| Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
 | Widget: layout | 48 | 12 screens in 4 sizes |
 | Integration | 0 | Planned |
 
@@ -235,16 +283,15 @@ The stage and task days in `lib/data/local/seed_data.dart` are approximate. They
 
 ## 10. To do
 
-1. Open-Meteo: forecast, 3-hour cache, advice rules, weather copied into each problem
-2. GPS, camera with photos under 500 KB, reminders, phone dialler
-3. Firebase: sign-in, Firestore sync, security rules, account linking
-4. Integration test, demo of offline mode, screenshots of each state
-5. GitHub Actions for code quality and tests, signed release, milestone tags
-6. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
+1. GPS, camera with photos under 500 KB, reminders, phone dialler
+2. Firebase: sign-in, Firestore sync, security rules, account linking
+3. Integration test, demo of offline mode, screenshots of each state
+4. GitHub Actions for code quality and tests, signed release, milestone tags
+5. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
 
 ## 11. Developer notes
 
-After changing a table in `lib/data/local/tables.dart`, raise `schemaVersion`, add a migration and run:
+After changing a table in `lib/data/local/tables.dart`, raise `schemaVersion` and add a migration. After changing a table or a Freezed model, run:
 
 ```bash
 dart run build_runner build
