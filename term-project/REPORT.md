@@ -20,7 +20,7 @@ Last updated: 20 December 2026.
 | CI for pull requests, release workflow, local checks | Done. Runs are on the [Actions page](https://github.com/saqibbedar/mad/actions) |
 | Signed releases | Published on the [Releases page](https://github.com/saqibbedar/mad/releases) |
 | Screenshots and demo GIF | Done, in the [README](./README.md#screenshots) |
-| Integration test | Open |
+| Integration test | Done, runs on a phone or emulator |
 
 ## 2. Requirements
 
@@ -319,7 +319,7 @@ Each permission is requested only when its feature is first used. The app remove
 
 ## 8. Quality
 
-`flutter test` runs 166 tests. Line coverage is 88.2%, not counting generated code (20 December 2026).
+`flutter test` runs 166 unit and widget tests, and `flutter test integration_test` runs 1 integration test. Line coverage is 88.2%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
@@ -337,7 +337,7 @@ Each permission is requested only when its feature is first used. The app remove
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
 | Widget: hardware | 23 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |
-| Integration | 0 | Open |
+| Integration | 1 | The whole app on a phone: first start, a crop, a problem, a restart |
 
 The thin classes that call the GPS, camera, notification, dialler, Firebase and network plugins are not covered by these tests. They are checked by hand on a real phone.
 
@@ -359,10 +359,12 @@ The thin classes that call the GPS, camera, notification, dialler, Firebase and 
 
 ## 10. Next steps
 
-1. An integration test on an emulator, from first run to a saved crop
-2. A review of the stage and task days by an agriculture officer
-3. Voice notes for problems, which the SRS lists as postponed
-4. A sync that downloads only what changed
+1. Run the integration test in CI on an emulator
+2. AI help that answers farmers' questions in Urdu, within the same safety rules
+3. A lighter app: the APK is 71 MB because it carries code for every phone type. One APK per phone type and a Play Store bundle are much smaller
+4. A review of the stage and task days by an agriculture officer
+5. Voice notes for problems, which the SRS lists as postponed
+6. A sync that downloads only what changed
 
 ## 11. Developer notes
 
