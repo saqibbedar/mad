@@ -52,7 +52,6 @@ class FakeAuth implements AuthService {
 
   /// What the next link attempt fails with.
   AuthFailureReason? failure;
-  final codesSentTo = <String>[];
 
   @override
   Account? get current => account;
@@ -69,18 +68,6 @@ class FakeAuth implements AuthService {
 
   @override
   Future<Account> linkGoogle() => _link('farmer@example.com');
-
-  @override
-  Future<Account?> sendCode(String phone) async {
-    codesSentTo.add(phone);
-    return null;
-  }
-
-  @override
-  Future<Account> confirmCode(String code) async {
-    if (code != '123456') throw const AuthFailure(AuthFailureReason.wrongCode);
-    return _link(codesSentTo.last);
-  }
 
   @override
   Future<Account> openExisting() async => account = const Account(

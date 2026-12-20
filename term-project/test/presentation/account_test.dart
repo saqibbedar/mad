@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-const _phoneCard = 'فون نمبر سے محفوظ کریں';
 const _googleCard = 'گوگل سے محفوظ کریں';
 
 void main() {
@@ -30,60 +29,6 @@ void main() {
       await tester.pumpAndSettle();
     }
   }
-
-  group('phone', () {
-    final field = find.byType(TextFormField);
-
-    testWidgets('Cancel closes the dialog cleanly', (tester) async {
-      await openSettings(tester);
-      await tapText(tester, _phoneCard);
-      await tester.showKeyboard(field);
-      await tapText(tester, 'Cancel');
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(SnackBar), findsNothing);
-    });
-
-    testWidgets('a wrong number is never sent', (tester) async {
-      await openSettings(tester);
-      await tapText(tester, _phoneCard);
-      for (final wrong in ['', '0300123456', '04001234567']) {
-        await tester.enterText(field, wrong);
-        await tapText(tester, 'Send code');
-        expect(find.textContaining('11 ہندسوں'), findsOneWidget);
-      }
-      expect(auth.codesSentTo, isEmpty);
-
-      // Letters, dashes and a twelfth digit cannot be typed at all.
-      await tester.enterText(field, '');
-      await tester.enterText(field, '0300-1234567x89');
-      expect(find.text('03001234567'), findsOneWidget);
-    });
-
-    testWidgets('the right code secures the account', (tester) async {
-      await openSettings(tester);
-      await tapText(tester, _phoneCard);
-      await tester.enterText(field, '03001234567');
-      await tapText(tester, 'Send code');
-      expect(auth.codesSentTo, ['+923001234567']);
-
-      await tester.enterText(field, '12345');
-      await tapText(tester, 'Confirm');
-      expect(find.textContaining('6 ہندسوں'), findsOneWidget);
-      await tester.enterText(field, '000000');
-      await tapText(tester, 'Confirm');
-      expect(find.textContaining('کوڈ درست نہیں'), findsOneWidget);
-
-      await tester.enterText(field, '123456');
-      await tapText(tester, 'Confirm');
-      await settle(tester);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('محفوظ اکاؤنٹ'), findsOneWidget);
-      expect(find.text('+923001234567'), findsOneWidget);
-      expect(find.text(_phoneCard), findsNothing);
-      expect(cloud.documents.keys, contains('users/guest'));
-    });
-  });
 
   group('google', () {
     testWidgets('secures the account', (tester) async {

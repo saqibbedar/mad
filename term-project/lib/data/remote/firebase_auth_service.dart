@@ -15,7 +15,6 @@ class FirebaseAuthService implements AuthService {
 
   final _auth = FirebaseAuth.instance;
   Future<void>? _googleReady;
-  String? _verificationId;
   AuthCredential? _existing;
 
   @override
@@ -36,40 +35,6 @@ class FirebaseAuthService implements AuthService {
       GoogleAuthProvider.credential(idToken: account.authentication.idToken),
     );
   });
-
-  @override
-  Future<Account?> sendCode(String phone) => _guard(() async {
-    // A credential means the phone confirmed the number by itself.
-    final result = Completer<AuthCredential?>();
-    await _auth.verifyPhoneNumber(
-      phoneNumber: phone,
-      timeout: Duration.zero, // The farmer types the code.
-      verificationCompleted: (credential) {
-        if (!result.isCompleted) result.complete(credential);
-      },
-      verificationFailed: (e) {
-        if (!result.isCompleted) result.completeError(e);
-      },
-      codeSent: (id, _) {
-        _verificationId = id;
-        if (!result.isCompleted) result.complete(null);
-      },
-      codeAutoRetrievalTimeout: (_) {},
-    );
-    // Longer than the rest: Google may show a check in the browser first.
-    final credential = await result.future.timeout(const Duration(minutes: 2));
-    return credential == null ? null : _link(credential);
-  });
-
-  @override
-  Future<Account> confirmCode(String code) => _guard(
-    () => _link(
-      PhoneAuthProvider.credential(
-        verificationId: _verificationId!,
-        smsCode: code,
-      ),
-    ),
-  );
 
   @override
   Future<Account> openExisting() => _guard(() async {
@@ -93,7 +58,6 @@ class FirebaseAuthService implements AuthService {
       return _toAccount(result.user!);
     } on FirebaseAuthException catch (e) {
       if (_reason(e) == AuthFailureReason.alreadyUsed) {
-        // An SMS code works once, so Firebase hands back a new credential.
         _existing = e.credential ?? credential;
       }
       rethrow;
@@ -103,10 +67,7 @@ class FirebaseAuthService implements AuthService {
   Account _toAccount(User user) => Account(
     uid: user.uid,
     isGuest: user.isAnonymous,
-    contact: user.providerData
-        .map((p) => p.email ?? p.phoneNumber)
-        .nonNulls
-        .firstOrNull,
+    contact: user.providerData.map((p) => p.email).nonNulls.firstOrNull,
   );
 
   Future<T> _guard<T>(Future<T> Function() action) async {
@@ -129,12 +90,9 @@ class FirebaseAuthService implements AuthService {
 
   AuthFailureReason _reason(FirebaseAuthException e) => switch (e.code) {
     'network-request-failed' => AuthFailureReason.offline,
-    'invalid-verification-code' => AuthFailureReason.wrongCode,
-    'session-expired' => AuthFailureReason.codeExpired,
     'too-many-requests' => AuthFailureReason.tooManyAttempts,
     'credential-already-in-use' ||
     'email-already-in-use' => AuthFailureReason.alreadyUsed,
-    // Includes real SMS on the free plan (billing-not-enabled).
     _ => AuthFailureReason.unavailable,
   };
 }

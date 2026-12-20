@@ -26,7 +26,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 ### 2.1 Low-Literacy Onboarding & Authentication (Firebase Auth)
 
 * **FR-1.1 (M) – Zero-Friction Guest Launch:** The system shall automatically sign users in via **Firebase Anonymous Authentication** on first launch so farmers can use the app immediately without typing emails or passwords.
-* **FR-1.2 (S) – Optional Account Linking:** The system shall allow users to link their anonymous profile to a permanent account via Phone Number (OTP) or Google Sign-In so their crop calendar and photo logs can be restored across devices. Before anything is submitted, a mobile number shall be a Pakistani mobile number of exactly 11 digits starting with `03`. With Google, the farmer picks an account instead of typing an email address. If the number or Google account already has records, the app shall ask before opening it and shall keep the records of this phone. *(Changed, C-1, C-12)*
+* **FR-1.2 (S) – Optional Account Linking:** The system shall allow users to link their anonymous profile to a permanent account via Google Sign-In so their crop calendar and photo logs can be restored across devices. The farmer picks an account instead of typing an email address. If the Google account already has records, the app shall ask before opening it and shall keep the records of this phone. *(Changed, C-1, C-12)*
 * **FR-1.3 (M) – Visual-First Urdu Interface:** The system shall render all navigation labels, weather alerts, and action buttons using large, recognizable icons paired with concise Urdu text (`2` to `5` words per label) in an RTL layout.
 
 ### 2.2 Farm Location Management (GPS Hardware & Fallback)
@@ -104,7 +104,7 @@ To support UI wireframing and Flutter route planning, the functional requirement
 
 | # | Screen Name | One-Line Purpose | Hardware / Firebase / API |
 | :--- | :--- | :--- | :--- |
-| **1** | **Onboarding & Sign-In** | Introduces the app with visual icons and starts a guest or linked session. | **Firebase Auth** (Anonymous / Phone) |
+| **1** | **Onboarding & Sign-In** | Introduces the app with visual icons and starts a guest or linked session. | **Firebase Auth** (Anonymous / Google) |
 | **2** | **Farm Location Setup** | Pins the farmer's field via GPS or selects a district from an offline list. | **Hardware (GPS)**, **Firebase Firestore** |
 | **3** | **Home (Weather & Advice)** *(Main Screen)* | Displays today's weather, simple Urdu farming advice, and quick-action buttons *(drawn in Loading, Empty, Error, and Data states)*. | **Open-Meteo API**, **Firebase Firestore** |
 | **4** | **7-Day Forecast** | Shows a 7-day visual daily weather forecast with rain and temperature icons. | **Open-Meteo API** (Local Cache) |
@@ -122,7 +122,7 @@ Changes made during implementation. The requirement text above already includes 
 
 | ID | Requirement | Change | Reason |
 | :--- | :--- | :--- | :--- |
-| C-1 | FR-1.2 | Rules for mobile number; email is picked, not typed | Wrong contact details would make the account impossible to recover |
+| C-1 | FR-1.2 | Phone number sign-in removed; Google only, picked and not typed | Real SMS codes need a paid Firebase plan |
 | C-2 | FR-2.2 | GPS failure opens the district list with a reason | The farmer is never stuck on the location screen |
 | C-3 | FR-3.2 | No heat advice when rain is likely; neutral card added | Both irrigation rules could apply on the same day and contradict each other |
 | C-4 | FR-3.4 | Current values hidden after 6 hours | An old temperature shown as current is misleading |

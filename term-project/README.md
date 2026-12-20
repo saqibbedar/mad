@@ -12,7 +12,7 @@ Farmers in rural areas often have weak mobile data and little time to read long 
 - **7-day forecast** with large pictograms.
 - **Crop calendar:** pick a crop and a sowing date; the app works out the stage, lists the upcoming tasks and reminds you on the day.
 - **Problem log:** record a field problem by photo and category, with the weather of that day.
-- **Backup:** records are copied to the cloud when there is internet, and return on a new phone after securing the account with Google or a phone number. Photos stay on the phone.
+- **Backup:** records are copied to the cloud when there is internet, and return on a new phone after securing the account with Google. Photos stay on the phone.
 - **Urdu, right-to-left interface.**
 - **Works offline:** every screen reads from a database on the phone.
 

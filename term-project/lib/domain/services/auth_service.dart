@@ -5,18 +5,16 @@ class Account {
   final String uid;
   final bool isGuest;
 
-  /// The email or phone number it is secured with.
+  /// The email address it is secured with.
   final String? contact;
 }
 
 enum AuthFailureReason {
   cancelled,
   offline,
-  wrongCode,
-  codeExpired,
   tooManyAttempts,
 
-  /// The Google account or number already belongs to another farmer account.
+  /// The Google account already belongs to another farmer account.
   /// [AuthService.openExisting] switches to that one.
   alreadyUsed,
   unavailable,
@@ -38,13 +36,6 @@ abstract class AuthService {
   /// Secures the current account with Google. The id stays the same, so no
   /// record has to move.
   Future<Account> linkGoogle();
-
-  /// Sends a code by SMS to a number like `+923001234567`. Returns the secured
-  /// account when the phone confirmed the number without a code, else null.
-  Future<Account?> sendCode(String phone);
-
-  /// Secures the current account with the number [sendCode] was sent to.
-  Future<Account> confirmCode(String code);
 
   /// Opens the account that caused [AuthFailureReason.alreadyUsed].
   Future<Account> openExisting();

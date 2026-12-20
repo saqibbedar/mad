@@ -11,22 +11,12 @@ import '../providers.dart';
 import '../reminders_provider.dart';
 import '../widgets/app_card.dart';
 import '../widgets/async_body.dart';
-import '../widgets/link_phone_dialog.dart';
 import '../widgets/ltr_text.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/write_feedback.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _linkPhone(BuildContext context, WidgetRef ref) async {
-    final failure = await showDialog<AuthFailureReason>(
-      context: context,
-      barrierDismissible: false, // A tap outside would lose the code.
-      builder: (_) => LinkPhoneDialog(auth: ref.read(authServiceProvider)),
-    );
-    if (context.mounted) await _finishLink(context, ref, failure);
-  }
 
   Future<void> _linkGoogle(BuildContext context, WidgetRef ref) async {
     AuthFailureReason? failure;
@@ -151,12 +141,6 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: Gap.s),
         if (profile.isAnonymous) ...[
-          AppCard(
-            title: 'فون نمبر سے محفوظ کریں',
-            subtitle: 'Phone OTP',
-            icon: Icons.phone_android,
-            onTap: () => _linkPhone(context, ref),
-          ),
           AppCard(
             title: 'گوگل سے محفوظ کریں',
             subtitle: 'Google Sign-In',

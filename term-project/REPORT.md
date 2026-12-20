@@ -13,11 +13,10 @@ Last updated: 20 December 2026.
 | Local database: crops, problems, farm location, settings (Lab 3) | Done |
 | Urdu right-to-left layout | Done |
 | Weather, forecast and advice from Open-Meteo, with offline copy | Done |
-| Phone number and SMS code validation | Done |
 | GPS, with district list as fallback | Done |
 | Camera, photos up to 500 KB on the phone | Done |
 | Reminders and phone dialler | Done |
-| Firebase sign-in, Firestore sync, account linking | Built and tested with fakes. Security rules still to be published, then checked on a phone |
+| Firebase sign-in, Firestore sync, account linking | Done, Google only. Security rules are published. Still to be checked on a phone |
 | CI, signed release, screenshots, demo GIF | Planned |
 
 ## 2. Requirements
@@ -93,8 +92,7 @@ lib/
 │   ├── entities/       # Crop, ProblemLog, Weather, UserProfile, ...
 │   ├── repositories/   # Contracts for stored and downloaded data
 │   ├── services/       # Contracts for sign-in, network, GPS, photos, reminders, dialler
-│   ├── usecases/       # WatchCrops, GetFarmingAdvice, LogProblem, ...
-│   └── validation/     # Phone number and SMS code rules
+│   └── usecases/       # WatchCrops, GetFarmingAdvice, LogProblem, ...
 ├── data/
 │   ├── device/         # GPS, photo files, notifications, dialler, network state
 │   ├── local/          # Drift tables, database, seed data
@@ -215,8 +213,8 @@ Places are in `lib/data/local/seed_regions.dart`. Coordinates come from [GeoName
 - **When:** two seconds after a change, when the internet returns, when the app is opened, and from the button in Settings. No screen waits for it.
 - **How:** newer records are downloaded first, then the waiting ones are uploaded. The newest change of a record wins. This trusts the clocks of the phones.
 - **Failures:** a record is marked as synced only after Firestore accepts it, and only if it was not edited during the upload. One refused record does not hold back the others.
-- **Securing the account** with Google or a phone number keeps the same user id, so nothing has to move. If the Google account or number already belongs to another account, the app asks first, then opens that account and adds this phone's records to it. This is also how records return on a new phone.
-- **Security:** `firestore.rules` lets a user reach only `users/{own id}`, checks the fields and types, and refuses real deletes.
+- **Securing the account** with Google keeps the same user id, so nothing has to move. If the Google account already belongs to another account, the app asks first, then opens that account and adds this phone's records to it. This is also how records return on a new phone.
+- **Security:** `firestore.rules` lets a user reach only `users/{own id}`, checks the fields and types, and refuses real deletes. We checked the published rules with two temporary guest accounts (20 December 2026): neither could read or write the other's records.
 - **Cost:** each sync reads all records of the user. This is fine for tens of records. With thousands it should download only what changed.
 
 ### Weather rules
@@ -245,15 +243,6 @@ The SRS asks for the first three rules. We added "rain is not likely" to the hea
 | Dialler | Opens with the helpline number filled in. The user decides to call | The number is shown on screen |
 
 Each permission is requested only when its feature is first used. The app removes the microphone permission that the camera plugin would add.
-
-### Input validation
-
-| Field | Rule |
-| :--- | :--- |
-| Mobile number | Pakistani mobile: exactly 11 digits starting with 03. Only digits can be typed |
-| Email | `name@domain.tld`, without spaces or misplaced dots |
-
-Nothing is submitted until the value is valid.
 
 ### Loading, empty and error states
 
@@ -291,8 +280,6 @@ Nothing is submitted until the value is valid.
 | Problem Log | Taps or swipes a card | Opens it, or deletes it with Undo |
 | Problem Detail | Taps delete and confirms | Deletes the problem and goes back |
 | Problem Detail | Taps the helpline | Opens the dialler |
-| Settings | Enters a wrong phone number or code | Shows what is expected and stays |
-| Settings | Enters a correct number, then the SMS code | Secures the account |
 | Settings | Taps Google and picks an account | Secures the account |
 | Settings | Picks an account that already has records | Asks before bringing them to this phone |
 | Settings | Taps "sync now" | Syncs and says whether it worked |
@@ -306,13 +293,12 @@ Nothing is submitted until the value is valid.
 
 ## 8. Quality
 
-`flutter test` runs 152 tests. Line coverage is 86.8%, not counting generated code (20 December 2026).
+`flutter test` runs 145 tests. Line coverage is 87.4%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
 | Unit: crop stage and tasks | 5 | Stage boundaries, due tasks, dates in the future |
 | Unit: advice rules | 3 | Each limit, and rules that apply together |
-| Unit: input validation | 4 | Accepted and refused phone numbers and SMS codes |
 | Unit: reminders | 3 | Right day and hour, past tasks left out |
 | Unit: logging a problem | 3 | Photo handling when saving works and when it fails |
 | Unit: naming a GPS farm | 3 | Known positions in seven regions, positions far from any town, list checks |
@@ -321,7 +307,7 @@ Nothing is submitted until the value is valid.
 | Unit: database repositories | 12 | Add, edit, delete, undo, sync flags, data after reopening the database and after an update |
 | Unit: cloud sync | 11 | Upload, restore on a new phone, deletes, newest change wins, offline, refused records, switching accounts |
 | Widget: user flows | 12 | First run, route guard, add, delete, failures with Retry, settings |
-| Widget: account and sync | 9 | Phone and Google linking, existing accounts, automatic and manual sync |
+| Widget: account and sync | 6 | Google linking, existing accounts, automatic and manual sync |
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
 | Widget: hardware | 17 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |
@@ -335,7 +321,7 @@ The thin classes that call the GPS, camera, notification, dialler, Firebase and 
 
 ## 9. What went wrong and what we learned
 
-**The red screen in Settings.** Tapping Cancel in the phone or Google dialog crashed the app with `_dependents.isEmpty`. The code disposed the text controller as soon as `showDialog` returned, but the dialog was still on screen playing its closing animation. The fix was to make the dialog a widget that owns its controller, so Flutter disposes it at the right time. A test now covers it.
+**The red screen in Settings.** Tapping Cancel in the phone or Google dialog crashed the app with `_dependents.isEmpty`. The code disposed the text controller as soon as `showDialog` returned, but the dialog was still on screen playing its closing animation. The fix was to make the dialog a widget that owns its controller, so Flutter disposes it at the right time. Phone sign-in, and that dialog with it, was later removed because real SMS codes need a paid Firebase plan.
 
 **A default value that SQLite ignored.** The profile table has one row with id 1, set as a default. SQLite counts up such a key by itself and ignores the default, so the first sign-in added a second profile row. The sync tests found it before any user did. The id is now written explicitly.
 
@@ -343,14 +329,14 @@ The thin classes that call the GPS, camera, notification, dialler, Firebase and 
 
 ## 10. To do
 
-1. Firebase: publish the security rules, then check sign-in, sync and linking on a phone
+1. Check sign-in, sync and Google linking on a phone
 2. Integration test, demo of offline mode, screenshots of each state
 3. GitHub Actions for code quality and tests, signed release, milestone tags
 4. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
 
 ## 11. Developer notes
 
-Firebase settings are in `lib/firebase_options.dart`, which is not a secret. If it is missing, run `flutterfire configure`. `google-services.json` is not needed and is ignored by git. Google and phone sign-in work only in builds signed with a key whose SHA-1 and SHA-256 are registered in the Firebase console, so every developer and the release key must be added there.
+Firebase settings are in `lib/firebase_options.dart`, which is not a secret. If it is missing, run `flutterfire configure`. `google-services.json` is not needed and is ignored by git. Google sign-in works only in builds signed with a key whose SHA-1 and SHA-256 are registered in the Firebase console, so every developer and the release key must be added there.
 
 Publish changed rules with `firebase deploy --only firestore:rules`.
 

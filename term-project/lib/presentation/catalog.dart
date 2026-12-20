@@ -115,8 +115,6 @@ extension AuthFailureLabel on AuthFailureReason {
   String get urdu => switch (this) {
     AuthFailureReason.cancelled => 'منسوخ کر دیا گیا',
     AuthFailureReason.offline => 'انٹرنیٹ دستیاب نہیں، دوبارہ کوشش کریں',
-    AuthFailureReason.wrongCode => 'کوڈ درست نہیں، دوبارہ لکھیں',
-    AuthFailureReason.codeExpired => 'کوڈ کی مدت ختم ہو گئی، نیا کوڈ منگوائیں',
     AuthFailureReason.tooManyAttempts =>
       'بہت زیادہ کوششیں ہوئیں، کچھ دیر بعد کوشش کریں',
     AuthFailureReason.alreadyUsed => 'یہ اکاؤنٹ پہلے سے موجود ہے',
