@@ -17,6 +17,15 @@ class $RegionsTable extends Regions with TableInfo<$RegionsTable, RegionRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<Province, String> province =
+      GeneratedColumn<String>(
+        'province',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Province>($RegionsTable.$converterprovince);
   static const VerificationMeta _urduNameMeta = const VerificationMeta(
     'urduName',
   );
@@ -58,7 +67,14 @@ class $RegionsTable extends Regions with TableInfo<$RegionsTable, RegionRow> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, urduName, englishName, lat, lng];
+  List<GeneratedColumn> get $columns => [
+    id,
+    province,
+    urduName,
+    englishName,
+    lat,
+    lng,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -124,6 +140,12 @@ class $RegionsTable extends Regions with TableInfo<$RegionsTable, RegionRow> {
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      province: $RegionsTable.$converterprovince.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}province'],
+        )!,
+      ),
       urduName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}urdu_name'],
@@ -147,16 +169,21 @@ class $RegionsTable extends Regions with TableInfo<$RegionsTable, RegionRow> {
   $RegionsTable createAlias(String alias) {
     return $RegionsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<Province, String, String> $converterprovince =
+      const EnumNameConverter<Province>(Province.values);
 }
 
 class RegionRow extends DataClass implements Insertable<RegionRow> {
   final String id;
+  final Province province;
   final String urduName;
   final String englishName;
   final double lat;
   final double lng;
   const RegionRow({
     required this.id,
+    required this.province,
     required this.urduName,
     required this.englishName,
     required this.lat,
@@ -166,6 +193,11 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    {
+      map['province'] = Variable<String>(
+        $RegionsTable.$converterprovince.toSql(province),
+      );
+    }
     map['urdu_name'] = Variable<String>(urduName);
     map['english_name'] = Variable<String>(englishName);
     map['lat'] = Variable<double>(lat);
@@ -176,6 +208,7 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
   RegionsCompanion toCompanion(bool nullToAbsent) {
     return RegionsCompanion(
       id: Value(id),
+      province: Value(province),
       urduName: Value(urduName),
       englishName: Value(englishName),
       lat: Value(lat),
@@ -190,6 +223,9 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RegionRow(
       id: serializer.fromJson<String>(json['id']),
+      province: $RegionsTable.$converterprovince.fromJson(
+        serializer.fromJson<String>(json['province']),
+      ),
       urduName: serializer.fromJson<String>(json['urduName']),
       englishName: serializer.fromJson<String>(json['englishName']),
       lat: serializer.fromJson<double>(json['lat']),
@@ -201,6 +237,9 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'province': serializer.toJson<String>(
+        $RegionsTable.$converterprovince.toJson(province),
+      ),
       'urduName': serializer.toJson<String>(urduName),
       'englishName': serializer.toJson<String>(englishName),
       'lat': serializer.toJson<double>(lat),
@@ -210,12 +249,14 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
 
   RegionRow copyWith({
     String? id,
+    Province? province,
     String? urduName,
     String? englishName,
     double? lat,
     double? lng,
   }) => RegionRow(
     id: id ?? this.id,
+    province: province ?? this.province,
     urduName: urduName ?? this.urduName,
     englishName: englishName ?? this.englishName,
     lat: lat ?? this.lat,
@@ -224,6 +265,7 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
   RegionRow copyWithCompanion(RegionsCompanion data) {
     return RegionRow(
       id: data.id.present ? data.id.value : this.id,
+      province: data.province.present ? data.province.value : this.province,
       urduName: data.urduName.present ? data.urduName.value : this.urduName,
       englishName: data.englishName.present
           ? data.englishName.value
@@ -237,6 +279,7 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
   String toString() {
     return (StringBuffer('RegionRow(')
           ..write('id: $id, ')
+          ..write('province: $province, ')
           ..write('urduName: $urduName, ')
           ..write('englishName: $englishName, ')
           ..write('lat: $lat, ')
@@ -246,12 +289,14 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, urduName, englishName, lat, lng);
+  int get hashCode =>
+      Object.hash(id, province, urduName, englishName, lat, lng);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RegionRow &&
           other.id == this.id &&
+          other.province == this.province &&
           other.urduName == this.urduName &&
           other.englishName == this.englishName &&
           other.lat == this.lat &&
@@ -260,6 +305,7 @@ class RegionRow extends DataClass implements Insertable<RegionRow> {
 
 class RegionsCompanion extends UpdateCompanion<RegionRow> {
   final Value<String> id;
+  final Value<Province> province;
   final Value<String> urduName;
   final Value<String> englishName;
   final Value<double> lat;
@@ -267,6 +313,7 @@ class RegionsCompanion extends UpdateCompanion<RegionRow> {
   final Value<int> rowid;
   const RegionsCompanion({
     this.id = const Value.absent(),
+    this.province = const Value.absent(),
     this.urduName = const Value.absent(),
     this.englishName = const Value.absent(),
     this.lat = const Value.absent(),
@@ -275,18 +322,21 @@ class RegionsCompanion extends UpdateCompanion<RegionRow> {
   });
   RegionsCompanion.insert({
     required String id,
+    required Province province,
     required String urduName,
     required String englishName,
     required double lat,
     required double lng,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       province = Value(province),
        urduName = Value(urduName),
        englishName = Value(englishName),
        lat = Value(lat),
        lng = Value(lng);
   static Insertable<RegionRow> custom({
     Expression<String>? id,
+    Expression<String>? province,
     Expression<String>? urduName,
     Expression<String>? englishName,
     Expression<double>? lat,
@@ -295,6 +345,7 @@ class RegionsCompanion extends UpdateCompanion<RegionRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (province != null) 'province': province,
       if (urduName != null) 'urdu_name': urduName,
       if (englishName != null) 'english_name': englishName,
       if (lat != null) 'lat': lat,
@@ -305,6 +356,7 @@ class RegionsCompanion extends UpdateCompanion<RegionRow> {
 
   RegionsCompanion copyWith({
     Value<String>? id,
+    Value<Province>? province,
     Value<String>? urduName,
     Value<String>? englishName,
     Value<double>? lat,
@@ -313,6 +365,7 @@ class RegionsCompanion extends UpdateCompanion<RegionRow> {
   }) {
     return RegionsCompanion(
       id: id ?? this.id,
+      province: province ?? this.province,
       urduName: urduName ?? this.urduName,
       englishName: englishName ?? this.englishName,
       lat: lat ?? this.lat,
@@ -326,6 +379,11 @@ class RegionsCompanion extends UpdateCompanion<RegionRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (province.present) {
+      map['province'] = Variable<String>(
+        $RegionsTable.$converterprovince.toSql(province.value),
+      );
     }
     if (urduName.present) {
       map['urdu_name'] = Variable<String>(urduName.value);
@@ -349,6 +407,7 @@ class RegionsCompanion extends UpdateCompanion<RegionRow> {
   String toString() {
     return (StringBuffer('RegionsCompanion(')
           ..write('id: $id, ')
+          ..write('province: $province, ')
           ..write('urduName: $urduName, ')
           ..write('englishName: $englishName, ')
           ..write('lat: $lat, ')
@@ -638,6 +697,8 @@ class UserProfileRow extends DataClass implements Insertable<UserProfileRow> {
   final String? uid;
   final double? lat;
   final double? lng;
+
+  /// The picked place, or the one nearest to the GPS position.
   final String? regionId;
   final bool isAnonymous;
   final bool notificationsEnabled;
@@ -3112,6 +3173,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
 typedef $$RegionsTableCreateCompanionBuilder = RegionsCompanion Function({
   required String id,
+  required Province province,
   required String urduName,
   required String englishName,
   required double lat,
@@ -3120,6 +3182,7 @@ typedef $$RegionsTableCreateCompanionBuilder = RegionsCompanion Function({
 });
 typedef $$RegionsTableUpdateCompanionBuilder = RegionsCompanion Function({
   Value<String> id,
+  Value<Province> province,
   Value<String> urduName,
   Value<String> englishName,
   Value<double> lat,
@@ -3163,6 +3226,12 @@ class $$RegionsTableFilterComposer
     column: $table.id,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<Province, Province, String> get province =>
+      $composableBuilder(
+        column: $table.province,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get urduName => $composableBuilder(
     column: $table.urduName,
@@ -3224,6 +3293,11 @@ class $$RegionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get province => $composableBuilder(
+    column: $table.province,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get urduName => $composableBuilder(
     column: $table.urduName,
     builder: (column) => ColumnOrderings(column),
@@ -3256,6 +3330,9 @@ class $$RegionsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Province, String> get province =>
+      $composableBuilder(column: $table.province, builder: (column) => column);
 
   GeneratedColumn<String> get urduName =>
       $composableBuilder(column: $table.urduName, builder: (column) => column);
@@ -3326,6 +3403,7 @@ class $$RegionsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<Province> province = const Value.absent(),
                 Value<String> urduName = const Value.absent(),
                 Value<String> englishName = const Value.absent(),
                 Value<double> lat = const Value.absent(),
@@ -3333,6 +3411,7 @@ class $$RegionsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => RegionsCompanion(
                 id: id,
+                province: province,
                 urduName: urduName,
                 englishName: englishName,
                 lat: lat,
@@ -3342,6 +3421,7 @@ class $$RegionsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                required Province province,
                 required String urduName,
                 required String englishName,
                 required double lat,
@@ -3349,6 +3429,7 @@ class $$RegionsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => RegionsCompanion.insert(
                 id: id,
+                province: province,
                 urduName: urduName,
                 englishName: englishName,
                 lat: lat,

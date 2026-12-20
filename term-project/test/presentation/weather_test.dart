@@ -125,14 +125,14 @@ void main() {
         (request) async => http.Response(
           // Swabi first, then Peshawar.
           forecastJson(
-            now: request.url.queryParameters['latitude'] == '34.0151' ? 7 : 31,
+            now: request.url.queryParameters['latitude'] == '34.008' ? 7 : 31,
           ),
           200,
         ),
       ),
     );
     await tapText(tester, 'صوابی');
-    await tapText(tester, 'پشاور');
+    await pickPlace(tester, 'پشاور');
     await tapText(tester, 'تصدیق کریں');
     expect(find.text('7°'), findsOneWidget);
   });

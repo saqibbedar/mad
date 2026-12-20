@@ -19,6 +19,39 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       final saved = await tester.runAsync(profile.get);
       expect((saved!.lat, saved.lng), (33.5, 71.25));
+      // Named after the nearest town, on Home and in the message.
+      expect(find.text('لاچی'), findsOneWidget);
+      expect(find.text('مقام محفوظ ہو گیا: لاچی'), findsOneWidget);
+    });
+
+    testWidgets('confirming the named place keeps the exact position', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => profile.saveGpsLocation(lat: 33.5, lng: 71.25),
+      );
+      await pumpApp(tester);
+      await tapText(tester, 'لاچی');
+      await tapText(tester, 'تصدیق کریں');
+      expect(find.byType(HomeScreen), findsOneWidget);
+      final saved = await tester.runAsync(profile.get);
+      expect((saved!.lat, saved.lng), (33.5, 71.25));
+    });
+
+    testWidgets('places can be narrowed to one province', (tester) async {
+      await pumpApp(tester);
+      await tapText(tester, 'ضلع منتخب کریں · Pick district');
+      await tester.enterText(find.byType(TextField), 'arif wala');
+      await tester.pumpAndSettle();
+      expect(find.text('عارف والا'), findsOneWidget);
+      final sindh = find.widgetWithText(ChoiceChip, 'سندھ');
+      await tester.ensureVisible(sindh);
+      await tester.tap(sindh);
+      await tester.pumpAndSettle();
+      expect(find.text('عارف والا'), findsNothing);
+      await pickPlace(tester, 'سکھر');
+      await tapText(tester, 'تصدیق کریں');
+      expect(find.text('سکھر'), findsOneWidget);
     });
 
     for (final reason in LocationFailureReason.values) {
@@ -38,10 +71,10 @@ void main() {
           canFix ? findsOneWidget : findsNothing,
         );
 
-        await tapText(tester, 'پشاور');
         ScaffoldMessenger.of(tester.element(find.byType(DistrictPickerScreen)))
             .clearSnackBars();
         await tester.pumpAndSettle();
+        await pickPlace(tester, 'پشاور');
         await tapText(tester, 'تصدیق کریں');
         expect(find.byType(HomeScreen), findsOneWidget);
       });

@@ -12,6 +12,7 @@ import 'package:crop_and_weather_advisor/domain/services/photo_store.dart';
 import 'package:crop_and_weather_advisor/domain/services/reminder_service.dart';
 import 'package:crop_and_weather_advisor/main.dart';
 import 'package:crop_and_weather_advisor/presentation/camera/field_camera.dart';
+import 'package:crop_and_weather_advisor/presentation/widgets/app_card.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -213,6 +214,14 @@ Future<GoRouter> pumpApp(WidgetTester tester, {double width = 360}) async {
   await tester.pumpAndSettle();
   return ProviderScope.containerOf(tester.element(find.byType(CropAdvisorApp)))
       .read(routerProvider);
+}
+
+/// Finds [name] in the long list of places and selects it.
+Future<void> pickPlace(WidgetTester tester, String name) async {
+  await tester.enterText(find.byType(TextField), name);
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(AppCard, name));
+  await tester.pumpAndSettle();
 }
 
 Future<void> tapText(WidgetTester tester, String text) async {

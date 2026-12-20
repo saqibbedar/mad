@@ -1,43 +1,4 @@
 import '../../domain/entities/crop_lifecycle.dart';
-import '../../domain/entities/region.dart';
-
-const seedRegions = [
-  Region(
-    id: 'mardan',
-    urduName: 'مردان',
-    englishName: 'Mardan',
-    lat: 34.1986,
-    lng: 72.0404,
-  ),
-  Region(
-    id: 'swabi',
-    urduName: 'صوابی',
-    englishName: 'Swabi',
-    lat: 34.1202,
-    lng: 72.4698,
-  ),
-  Region(
-    id: 'charsadda',
-    urduName: 'چارسدہ',
-    englishName: 'Charsadda',
-    lat: 34.1494,
-    lng: 71.7428,
-  ),
-  Region(
-    id: 'nowshera',
-    urduName: 'نوشہرہ',
-    englishName: 'Nowshera',
-    lat: 34.0153,
-    lng: 71.9747,
-  ),
-  Region(
-    id: 'peshawar',
-    urduName: 'پشاور',
-    englishName: 'Peshawar',
-    lat: 34.0151,
-    lng: 71.5249,
-  ),
-];
 
 /// Approximate day counts after sowing. They vary with variety and season and
 /// should be checked with a local agriculture officer before release.

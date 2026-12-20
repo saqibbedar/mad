@@ -31,8 +31,8 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 
 ### 2.2 Farm Location Management (GPS Hardware & Fallback)
 
-* **FR-2.1 (M) – One-Tap GPS Farm Pinning:** The system shall access the device's **GPS sensor** (`geolocator`) to capture the farm's latitude and longitude coordinates with a single tap.
-* **FR-2.2 (M) – Manual District/Tehsil Fallback:** If GPS permission is denied or satellite lock fails, the system shall allow the farmer to pick their district/tehsil from a pre-bundled offline list of agricultural regions with preset coordinates. A failed GPS attempt shall explain the reason and open this list. *(Changed, C-2)*
+* **FR-2.1 (M) – One-Tap GPS Farm Pinning:** The system shall access the device's **GPS sensor** (`geolocator`) to capture the farm's latitude and longitude coordinates with a single tap. The farm shall be shown by the name of the nearest bundled town, found without internet. *(Changed, C-11)*
+* **FR-2.2 (M) – Manual District/Tehsil Fallback:** If GPS permission is denied or satellite lock fails, the system shall allow the farmer to pick their district/tehsil from a pre-bundled offline list of agricultural regions with preset coordinates, covering all provinces of Pakistan, Islamabad, Azad Kashmir and Gilgit-Baltistan. A failed GPS attempt shall explain the reason and open this list. *(Changed, C-2, C-11)*
 * **FR-2.3 (M) – Persistent Location Sync:** The system shall cache the selected farm coordinates locally in SQLite and sync them to `/users/{userId}` in Cloud Firestore.
 
 ### 2.3 Weather Forecast & Plain-Language Farming Advice (Open-Meteo API)
@@ -132,3 +132,4 @@ Changes made during implementation. The requirement text above already includes 
 | C-8 | FR-7.2, NFR-2.2 | Photos are not uploaded | Firebase Storage needs a paid plan. Photos are therefore not restored on a new phone |
 | C-9 | NFR-4.2 | Logging without a photo; when to ask for notifications | Matches the wireframe, which has no gallery |
 | C-10 | NFR-4.3 | 3-hour limit includes manual refresh | Makes the rule unambiguous |
+| C-11 | FR-2.1, FR-2.2 | GPS farms are named after the nearest town; places cover all of Pakistan | Farmers recognise a name, not coordinates. The app is for the whole country |

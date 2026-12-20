@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/spacing.dart';
 import '../../domain/services/location_service.dart';
+import '../catalog.dart';
 import '../providers.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
@@ -44,7 +45,16 @@ class _FarmLocationScreenState extends ConsumerState<FarmLocationScreen> {
     }
     if (!mounted) return;
     setState(() => _locating = false);
-    if (saved) return _finish();
+    if (saved) {
+      final farm = await ref.read(profileRepositoryProvider).get();
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('مقام محفوظ ہو گیا: ${farm.placeName}')),
+        );
+      return _finish();
+    }
     if (failure != null) {
       _explain(messenger, failure);
       await _pickDistrict(); // There is always a way on without GPS.
@@ -103,9 +113,7 @@ class _FarmLocationScreenState extends ConsumerState<FarmLocationScreen> {
           children: [
             ImagePlaceholder(
               icon: Icons.location_on_outlined,
-              label: pinned
-                  ? profile.region?.urduName ?? 'میرا کھیت'
-                  : 'ابھی مقام محفوظ نہیں',
+              label: pinned ? profile.placeName : 'ابھی مقام محفوظ نہیں',
               sublabel: pinned
                   ? '${profile.lat!.toStringAsFixed(4)}, '
                         '${profile.lng!.toStringAsFixed(4)}'

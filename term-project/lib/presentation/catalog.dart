@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../domain/entities/crop_lifecycle.dart';
+import '../domain/entities/region.dart';
+import '../domain/entities/user_profile.dart';
 import '../domain/entities/weather.dart';
 import '../domain/usecases/get_farming_advice.dart';
 
@@ -85,6 +87,32 @@ ProblemCategory problemCategory(String id) => problemCategories.firstWhere(
   (c) => c.id == id,
   orElse: () => problemCategories.last,
 );
+
+extension ProvinceLabel on Province {
+  String get urduLabel => switch (this) {
+    Province.punjab => 'پنجاب',
+    Province.sindh => 'سندھ',
+    Province.khyberPakhtunkhwa => 'خیبر پختونخوا',
+    Province.balochistan => 'بلوچستان',
+    Province.islamabad => 'اسلام آباد',
+    Province.azadKashmir => 'آزاد کشمیر',
+    Province.gilgitBaltistan => 'گلگت بلتستان',
+  };
+
+  String get englishLabel => switch (this) {
+    Province.punjab => 'Punjab',
+    Province.sindh => 'Sindh',
+    Province.khyberPakhtunkhwa => 'Khyber Pakhtunkhwa',
+    Province.balochistan => 'Balochistan',
+    Province.islamabad => 'Islamabad Capital Territory',
+    Province.azadKashmir => 'Azad Kashmir',
+    Province.gilgitBaltistan => 'Gilgit-Baltistan',
+  };
+}
+
+extension FarmPlaceName on UserProfile {
+  String get placeName => region?.urduName ?? 'میرا کھیت';
+}
 
 extension GrowthStageLabel on GrowthStage {
   String get urdu => switch (this) {

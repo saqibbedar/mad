@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/entities/crop_lifecycle.dart';
+import '../../domain/entities/region.dart' show Province;
 import '../../domain/entities/sync_status.dart';
 
 /// Columns shared by every table that is copied to Firestore.
@@ -13,6 +14,7 @@ mixin Syncable on Table {
 @DataClassName('RegionRow')
 class Regions extends Table {
   TextColumn get id => text()();
+  TextColumn get province => textEnum<Province>()();
   TextColumn get urduName => text()();
   TextColumn get englishName => text()();
   RealColumn get lat => real()();
@@ -32,6 +34,8 @@ class UserProfiles extends Table with Syncable {
   TextColumn get uid => text().nullable()();
   RealColumn get lat => real().nullable()();
   RealColumn get lng => real().nullable()();
+
+  /// The picked place, or the one nearest to the GPS position.
   TextColumn get regionId => text().nullable().references(Regions, #id)();
   BoolColumn get isAnonymous => boolean().withDefault(const Constant(true))();
   BoolColumn get notificationsEnabled =>

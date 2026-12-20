@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/spacing.dart';
 import '../../domain/entities/sync_status.dart';
 import '../../domain/entities/user_profile.dart';
+import '../catalog.dart';
 import '../providers.dart';
 import '../reminders_provider.dart';
 import '../widgets/app_card.dart';
@@ -98,7 +99,7 @@ class SettingsScreen extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: Gap.s),
           child: ListTile(
             title: const Text('کھیت کا مقام'),
-            subtitle: Text(profile.region?.urduName ?? 'میرا کھیت'),
+            subtitle: Text(profile.placeName),
             trailing: OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(88, 48)),
               onPressed: () => context.push('/location'),
@@ -138,7 +139,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: Gap.m),
         Text(
-          'v1.0 · Weather data by Open-Meteo.com',
+          'v1.0 · Weather data by Open-Meteo.com\nPlace data by GeoNames.org (CC BY 4.0)',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

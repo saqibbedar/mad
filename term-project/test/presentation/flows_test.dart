@@ -63,7 +63,7 @@ void main() {
       expect(find.byType(FarmLocationScreen), findsOneWidget);
 
       await tapText(tester, 'ضلع منتخب کریں · Pick district');
-      await tapText(tester, 'چارسدہ');
+      await pickPlace(tester, 'چارسدہ');
       await tapText(tester, 'تصدیق کریں');
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.text('چارسدہ'), findsOneWidget);
@@ -272,7 +272,7 @@ void main() {
       await openSettings(tester);
       await tapText(tester, 'تبدیل کریں');
       await tapText(tester, 'ضلع منتخب کریں · Pick district');
-      await tapText(tester, 'مردان');
+      await pickPlace(tester, 'مردان');
       await tapText(tester, 'تصدیق کریں');
       expect(find.byType(SettingsScreen), findsOneWidget);
       expect(find.text('مردان'), findsOneWidget);

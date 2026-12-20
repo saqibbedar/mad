@@ -17,7 +17,8 @@ class UserProfile {
   final double? lat;
   final double? lng;
 
-  /// Null when the farm was pinned by GPS instead of picked from the list.
+  /// The place picked from the list, or the one nearest to the GPS position.
+  /// Null when no bundled place is near, such as outside Pakistan.
   final Region? region;
   final bool isAnonymous;
   final bool notificationsEnabled;

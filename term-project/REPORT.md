@@ -42,7 +42,7 @@ The design follows the [wireframes](./docs/Crop_and_Weather_Advisor_Wireframes.p
 | :--- | :--- | :--- | :--- |
 | 1 | Splash | `/splash` | Opens Home or the first-run location screen |
 | 2 | Farm Location | `/location` | Saves the farm by GPS or district |
-| 3 | District Picker | `/districts` | Offline list of districts |
+| 3 | District Picker | `/districts` | Offline list of 353 places in all provinces, with search and province filter |
 | 4 | Home / Today | `/` | Today's weather and advice |
 | 5 | 7-Day Forecast | `/forecast` | The week ahead |
 | 6 | My Crops | `/crops` | Active crops and their stage |
@@ -170,7 +170,7 @@ Screens never call Drift or HTTP. To change the data source, only the registrati
 | Table | Holds | Main columns |
 | :--- | :--- | :--- |
 | `user_profile` | The one user of this phone | `uid`, `lat`, `lng`, `regionId`, `isAnonymous`, `notificationsEnabled`, `darkModeEnabled` |
-| `regions` | Bundled districts | `id`, `urduName`, `englishName`, `lat`, `lng` |
+| `regions` | Bundled district headquarters and main towns of Pakistan | `id`, `province`, `urduName`, `englishName`, `lat`, `lng` |
 | `crops` | Sown crops | `id`, `cropType`, `sowingDate`, `deletedAt` |
 | `crop_lifecycle` | Days on which each stage starts and ends | `cropType`, `stage`, `startDay`, `endDay` |
 | `crop_milestones` | Care tasks per crop | `cropType`, `kind`, `day`, `repeatEveryDays` |
@@ -188,6 +188,8 @@ Screens never call Drift or HTTP. To change the data source, only the registrati
 - **Photos will stay on the phone.** Firebase Storage is not part of the free plan. Photos will not be restored on a new phone.
 
 The stage and task days in `lib/data/local/seed_data.dart` are approximate. They need to be checked with an agriculture officer before release.
+
+Places are in `lib/data/local/seed_regions.dart`. Coordinates come from [GeoNames](https://www.geonames.org) (CC BY 4.0, credited in Settings). A GPS farm keeps its exact position and is named after the nearest bundled place within 100 km, which needs no internet. Near a district border this can be a town of the neighbouring district. The name is only a label: weather always uses the exact position.
 
 ### Weather rules
 
@@ -239,10 +241,10 @@ Nothing is submitted until the value is valid.
 | Screen | What the user does | What the app does |
 | :--- | :--- | :--- |
 | Splash | Opens the app | Goes to Home, or to Farm Location on first run |
-| Farm Location | Taps the GPS button | Finds and saves the location, then goes to Home (or back to Settings) |
+| Farm Location | Taps the GPS button | Finds and saves the location, shows the name of the nearest town, then goes to Home (or back to Settings) |
 | Farm Location | Refuses permission, or GPS fails | Says why and opens District Picker |
 | Farm Location | Taps "pick district" | Opens District Picker |
-| District Picker | Types in the search box | Filters the list |
+| District Picker | Types in the search box or taps a province | Filters the list |
 | District Picker | Selects a district and confirms | Saves it and returns |
 | Home | Taps refresh | Fetches new weather, or says it is up to date or offline |
 | Home | Returns to the app | Refreshes weather older than 3 hours |
@@ -274,7 +276,7 @@ Nothing is submitted until the value is valid.
 
 ## 8. Quality
 
-`flutter test` runs 130 tests. Line coverage is 89.2%, not counting generated code (20 December 2026).
+`flutter test` runs 137 tests. Line coverage is 89.3%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
@@ -283,12 +285,13 @@ Nothing is submitted until the value is valid.
 | Unit: input validation | 4 | Accepted and refused phone numbers and emails |
 | Unit: reminders | 3 | Right day and hour, past tasks left out |
 | Unit: logging a problem | 3 | Photo handling when saving works and when it fails |
+| Unit: naming a GPS farm | 3 | Known positions in seven regions, positions far from any town, list checks |
 | Unit: photo files | 3 | Size limit, rotation, deleting |
 | Unit: weather | 10 | Reading a real answer, bad answers, age, cache, timeout |
-| Unit: database repositories | 10 | Add, edit, delete, undo, sync flags, data after reopening the database |
+| Unit: database repositories | 12 | Add, edit, delete, undo, sync flags, data after reopening the database and after an update |
 | Widget: user flows | 17 | First run, route guard, add, delete, failures with Retry, settings |
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
-| Widget: hardware | 15 | GPS, camera, reminders and dialler, with permission and without, using fakes |
+| Widget: hardware | 17 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |
 | Integration | 0 | Planned |
 

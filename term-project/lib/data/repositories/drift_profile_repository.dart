@@ -4,6 +4,7 @@ import '../../domain/entities/region.dart';
 import '../../domain/entities/sync_status.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
+import '../../domain/usecases/nearest_region.dart';
 import '../local/app_database.dart';
 
 class DriftProfileRepository implements ProfileRepository {
@@ -23,14 +24,19 @@ class DriftProfileRepository implements ProfileRepository {
       (await _db.select(_db.regions).get()).map(_toRegion).toList();
 
   @override
-  Future<void> saveGpsLocation({required double lat, required double lng}) =>
-      _save(
-        UserProfilesCompanion(
-          lat: Value(lat),
-          lng: Value(lng),
-          regionId: const Value(null),
-        ),
-      );
+  Future<void> saveGpsLocation({
+    required double lat,
+    required double lng,
+  }) async {
+    final region = nearestRegion(await regions(), lat: lat, lng: lng);
+    await _save(
+      UserProfilesCompanion(
+        lat: Value(lat),
+        lng: Value(lng),
+        regionId: Value(region?.id),
+      ),
+    );
+  }
 
   @override
   Future<void> saveRegion(Region region) => _save(
@@ -85,6 +91,7 @@ class DriftProfileRepository implements ProfileRepository {
 
   Region _toRegion(RegionRow row) => Region(
     id: row.id,
+    province: row.province,
     urduName: row.urduName,
     englishName: row.englishName,
     lat: row.lat,

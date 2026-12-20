@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:crop_and_weather_advisor/data/local/app_database.dart';
+import 'package:crop_and_weather_advisor/data/local/seed_regions.dart';
 import 'package:crop_and_weather_advisor/data/repositories/drift_crops_repository.dart';
 import 'package:crop_and_weather_advisor/data/repositories/drift_problems_repository.dart';
 import 'package:crop_and_weather_advisor/data/repositories/drift_profile_repository.dart';
@@ -126,10 +127,10 @@ void main() {
       expect(p.region!.id, 'swabi');
       expect(p.darkModeEnabled, isTrue);
 
-      await repo.saveGpsLocation(lat: 33, lng: 71);
+      await repo.saveGpsLocation(lat: 33.5, lng: 71.05);
       p = await repo.get();
-      expect(p.region, isNull);
-      expect(p.lat, 33);
+      expect(p.region!.id, 'hangu'); // Nearest town to that position.
+      expect(p.lat, 33.5);
       expect(p.darkModeEnabled, isTrue);
     });
   });
@@ -154,4 +155,51 @@ void main() {
       expect(crops.single.cropType, 'maize');
     },
   );
+
+  group('update from version 1', () {
+    // The tables the update touches, as version 1 created them.
+    Future<AppDatabase> openOld(String farm) async {
+      final updated = AppDatabase.forTesting(
+        NativeDatabase.memory(
+          setup: (raw) => raw.execute('''
+            CREATE TABLE regions (id TEXT NOT NULL, urdu_name TEXT NOT NULL,
+              english_name TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL,
+              PRIMARY KEY (id));
+            CREATE TABLE user_profile (id INTEGER NOT NULL DEFAULT 1,
+              updated_at INTEGER NOT NULL,
+              sync_status TEXT NOT NULL DEFAULT 'pending', uid TEXT,
+              lat REAL, lng REAL, region_id TEXT REFERENCES regions (id),
+              is_anonymous INTEGER NOT NULL DEFAULT 1,
+              notifications_enabled INTEGER NOT NULL DEFAULT 1,
+              dark_mode_enabled INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id));
+            INSERT INTO regions VALUES
+              ('swabi', 'صوابی', 'Swabi', 34.1202, 72.4698);
+            INSERT INTO user_profile
+              (updated_at, lat, lng, region_id, dark_mode_enabled)
+              VALUES (0, $farm, 1);
+            PRAGMA user_version = 1;
+          '''),
+        ),
+      );
+      addTearDown(updated.close);
+      return updated;
+    }
+
+    test('a picked farm and the settings are kept', () async {
+      final repo = DriftProfileRepository(
+        await openOld("34.1202, 72.4698, 'swabi'"),
+      );
+      final p = await repo.get();
+      expect(p.region!.id, 'swabi');
+      expect(p.darkModeEnabled, isTrue);
+      expect(await repo.regions(), hasLength(seedRegions.length));
+    });
+
+    test('a GPS farm keeps its position and gets a name', () async {
+      final repo = DriftProfileRepository(await openOld('31.5, 74.3, NULL'));
+      final p = await repo.get();
+      expect((p.lat, p.lng), (31.5, 74.3));
+      expect(p.region!.id, 'lahore');
+    });
+  });
 }

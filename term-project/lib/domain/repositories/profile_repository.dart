@@ -6,9 +6,10 @@ abstract class ProfileRepository {
   Stream<UserProfile> watch();
   Future<UserProfile> get();
 
-  /// Bundled districts, available without a network.
+  /// Bundled places in all of Pakistan, available without a network.
   Future<List<Region>> regions();
 
+  /// Keeps the exact position and names it after the nearest place.
   Future<void> saveGpsLocation({required double lat, required double lng});
   Future<void> saveRegion(Region region);
   Future<void> setNotificationsEnabled(bool value);

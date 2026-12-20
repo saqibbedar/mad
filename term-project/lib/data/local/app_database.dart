@@ -2,8 +2,11 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../domain/entities/crop_lifecycle.dart';
+import '../../domain/entities/region.dart' show Province;
 import '../../domain/entities/sync_status.dart';
+import '../../domain/usecases/nearest_region.dart';
 import 'seed_data.dart';
+import 'seed_regions.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -27,28 +30,42 @@ class AppDatabase extends _$AppDatabase {
 
   // Raise this and add an onUpgrade step whenever a table changes.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
-      await _seedReferenceData();
+      await _seedRegions();
+      await _seedLifecycles();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // Bundled data only, and the old ids are kept, so farms still match.
+        await m.deleteTable('regions');
+        await m.createTable(regions);
+        await _seedRegions();
+        await _nameGpsFarm();
+      }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
-  Future<void> _seedReferenceData() => batch((b) {
+  Future<void> _seedRegions() => batch((b) {
     b.insertAll(regions, [
       for (final r in seedRegions)
         RegionsCompanion.insert(
           id: r.id,
+          province: r.province,
           urduName: r.urduName,
           englishName: r.englishName,
           lat: r.lat,
           lng: r.lng,
         ),
     ]);
+  });
+
+  Future<void> _seedLifecycles() => batch((b) {
     for (final lifecycle in seedLifecycles) {
       b.insertAll(cropLifecycles, [
         for (final s in lifecycle.stages)
@@ -70,4 +87,15 @@ class AppDatabase extends _$AppDatabase {
       ]);
     }
   });
+
+  /// Version 1 saved GPS farms without a place name.
+  Future<void> _nameGpsFarm() async {
+    final farm = await select(userProfiles).getSingleOrNull();
+    final lat = farm?.lat;
+    final lng = farm?.lng;
+    if (lat == null || lng == null || farm?.regionId != null) return;
+    final region = nearestRegion(seedRegions, lat: lat, lng: lng);
+    await update(userProfiles)
+        .write(UserProfilesCompanion(regionId: Value(region?.id)));
+  }
 }

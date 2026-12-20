@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/spacing.dart';
+import '../../domain/entities/user_profile.dart';
 import '../../domain/entities/weather.dart';
 import '../../domain/usecases/get_farming_advice.dart';
 import '../catalog.dart';
@@ -57,7 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final region = ref.watch(profileProvider).value?.region;
+    final farm = ref.watch(profileProvider).value ?? const UserProfile();
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
@@ -72,10 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const Icon(Icons.location_on_outlined, size: 18),
                 const SizedBox(width: Gap.s),
                 Flexible(
-                  child: Text(
-                    region?.urduName ?? 'میرا کھیت',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(farm.placeName, overflow: TextOverflow.ellipsis),
                 ),
               ],
             ),

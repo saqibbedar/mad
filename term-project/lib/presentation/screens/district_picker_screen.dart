@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/spacing.dart';
 import '../../domain/entities/region.dart';
+import '../catalog.dart';
 import '../providers.dart';
 import '../widgets/app_card.dart';
 import '../widgets/async_body.dart';
@@ -22,23 +23,33 @@ class DistrictPickerScreen extends ConsumerStatefulWidget {
 
 class _DistrictPickerScreenState extends ConsumerState<DistrictPickerScreen> {
   String _query = '';
+  Province? _province; // Null shows all of Pakistan.
   Region? _picked;
 
-  Future<void> _confirm(Region region) async {
+  Future<void> _confirm() async {
+    final region = _picked;
+    // Nothing new was picked, so an exact GPS position is not overwritten.
+    if (region == null) return _close();
     final saved = await tryWrite(
       ScaffoldMessenger.of(context),
       () => ref.read(profileRepositoryProvider).saveRegion(region),
     );
-    if (!saved || !mounted) return;
-    context.canPop() ? context.pop(true) : context.go('/');
+    if (saved && mounted) _close();
   }
 
+  void _close() => context.canPop() ? context.pop(true) : context.go('/');
+
+  // Spaces are ignored, so "Arif Wala" finds Arifwala.
+  String _searchable(String s) => s.toLowerCase().replaceAll(' ', '');
+
   List<Region> _matching(List<Region> regions) {
-    final q = _query.trim().toLowerCase();
+    final q = _searchable(_query);
     return regions
         .where(
           (r) =>
-              r.englishName.toLowerCase().contains(q) || r.urduName.contains(q),
+              (_province == null || r.province == _province) &&
+              (_searchable(r.englishName).contains(q) ||
+                  _searchable(r.urduName).contains(q)),
         )
         .toList();
   }
@@ -63,6 +74,21 @@ class _DistrictPickerScreenState extends ConsumerState<DistrictPickerScreen> {
                 ),
               ),
             ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: Gap.m),
+              child: Row(
+                spacing: Gap.s,
+                children: [
+                  for (final province in [null, ...Province.values])
+                    ChoiceChip(
+                      label: Text(province?.urduLabel ?? 'پورا پاکستان'),
+                      selected: province == _province,
+                      onSelected: (_) => setState(() => _province = province),
+                    ),
+                ],
+              ),
+            ),
             Expanded(
               child: AsyncBody(
                 value: ref.watch(regionsProvider),
@@ -71,7 +97,7 @@ class _DistrictPickerScreenState extends ConsumerState<DistrictPickerScreen> {
                   final matching = _matching(regions);
                   if (matching.isEmpty) {
                     return const Center(
-                      child: Text('کوئی ضلع نہیں ملا · No district found'),
+                      child: Text('کوئی مقام نہیں ملا · No place found'),
                     );
                   }
                   return ListView.builder(
@@ -88,7 +114,9 @@ class _DistrictPickerScreenState extends ConsumerState<DistrictPickerScreen> {
                           : theme.colorScheme.onSurfaceVariant;
                       return AppCard(
                         title: region.urduName,
-                        subtitle: region.englishName,
+                        subtitle:
+                            '${region.englishName} · '
+                            '${region.province.englishLabel}',
                         icon: Icons.location_city,
                         iconColor: color,
                         trailing: Icon(
@@ -109,7 +137,7 @@ class _DistrictPickerScreenState extends ConsumerState<DistrictPickerScreen> {
               child: PrimaryButton(
                 label: 'تصدیق کریں',
                 icon: Icons.check,
-                onPressed: selected == null ? null : () => _confirm(selected),
+                onPressed: selected == null ? null : _confirm,
               ),
             ),
           ],
