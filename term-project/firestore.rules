@@ -42,8 +42,10 @@ service cloud.firestore {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
             && data().keys().hasOnly(
-                ['cropType', 'sowingDate', 'updatedAt', 'deletedAt'])
+                ['cropType', 'cropName', 'sowingDate', 'updatedAt',
+                 'deletedAt'])
             && data().cropType is string && data().cropType.size() <= 50
+            && isText('cropName', 100)
             && data().sowingDate is timestamp
             && hasValidDates();
       }
@@ -51,11 +53,12 @@ service cloud.firestore {
       match /problem_logs/{id} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
-            && data().keys().hasOnly(['category', 'cropId', 'cropType', 'note',
-                'weather', 'loggedAt', 'updatedAt', 'deletedAt'])
+            && data().keys().hasOnly(['category', 'cropId', 'cropType',
+                'cropName', 'note', 'weather', 'loggedAt', 'updatedAt', 'deletedAt'])
             && data().category is string && data().category.size() <= 50
             && isText('cropId', 100)
             && isText('cropType', 50)
+            && isText('cropName', 100)
             && isText('note', 5000)
             && (data().get('weather', null) == null || data().weather is map)
             && data().loggedAt is timestamp

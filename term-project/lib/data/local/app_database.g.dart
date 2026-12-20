@@ -1083,6 +1083,17 @@ class $CropsTable extends Crops with TableInfo<$CropsTable, CropRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _cropNameMeta = const VerificationMeta(
+    'cropName',
+  );
+  @override
+  late final GeneratedColumn<String> cropName = GeneratedColumn<String>(
+    'crop_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sowingDateMeta = const VerificationMeta(
     'sowingDate',
   );
@@ -1111,6 +1122,7 @@ class $CropsTable extends Crops with TableInfo<$CropsTable, CropRow> {
     syncStatus,
     id,
     cropType,
+    cropName,
     sowingDate,
     deletedAt,
   ];
@@ -1146,6 +1158,12 @@ class $CropsTable extends Crops with TableInfo<$CropsTable, CropRow> {
       );
     } else if (isInserting) {
       context.missing(_cropTypeMeta);
+    }
+    if (data.containsKey('crop_name')) {
+      context.handle(
+        _cropNameMeta,
+        cropName.isAcceptableOrUnknown(data['crop_name']!, _cropNameMeta),
+      );
     }
     if (data.containsKey('sowing_date')) {
       context.handle(
@@ -1188,6 +1206,10 @@ class $CropsTable extends Crops with TableInfo<$CropsTable, CropRow> {
         DriftSqlType.string,
         data['${effectivePrefix}crop_type'],
       )!,
+      cropName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}crop_name'],
+      ),
       sowingDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}sowing_date'],
@@ -1213,6 +1235,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
   final SyncStatus syncStatus;
   final String id;
   final String cropType;
+  final String? cropName;
   final DateTime sowingDate;
 
   /// Set instead of deleting the row, so the delete can be synced later.
@@ -1222,6 +1245,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
     required this.syncStatus,
     required this.id,
     required this.cropType,
+    this.cropName,
     required this.sowingDate,
     this.deletedAt,
   });
@@ -1236,6 +1260,9 @@ class CropRow extends DataClass implements Insertable<CropRow> {
     }
     map['id'] = Variable<String>(id);
     map['crop_type'] = Variable<String>(cropType);
+    if (!nullToAbsent || cropName != null) {
+      map['crop_name'] = Variable<String>(cropName);
+    }
     map['sowing_date'] = Variable<DateTime>(sowingDate);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
@@ -1249,6 +1276,9 @@ class CropRow extends DataClass implements Insertable<CropRow> {
       syncStatus: Value(syncStatus),
       id: Value(id),
       cropType: Value(cropType),
+      cropName: cropName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cropName),
       sowingDate: Value(sowingDate),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
@@ -1268,6 +1298,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
       ),
       id: serializer.fromJson<String>(json['id']),
       cropType: serializer.fromJson<String>(json['cropType']),
+      cropName: serializer.fromJson<String?>(json['cropName']),
       sowingDate: serializer.fromJson<DateTime>(json['sowingDate']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
@@ -1282,6 +1313,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
       ),
       'id': serializer.toJson<String>(id),
       'cropType': serializer.toJson<String>(cropType),
+      'cropName': serializer.toJson<String?>(cropName),
       'sowingDate': serializer.toJson<DateTime>(sowingDate),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
@@ -1292,6 +1324,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
     SyncStatus? syncStatus,
     String? id,
     String? cropType,
+    Value<String?> cropName = const Value.absent(),
     DateTime? sowingDate,
     Value<DateTime?> deletedAt = const Value.absent(),
   }) => CropRow(
@@ -1299,6 +1332,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
     syncStatus: syncStatus ?? this.syncStatus,
     id: id ?? this.id,
     cropType: cropType ?? this.cropType,
+    cropName: cropName.present ? cropName.value : this.cropName,
     sowingDate: sowingDate ?? this.sowingDate,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
@@ -1310,6 +1344,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
           : this.syncStatus,
       id: data.id.present ? data.id.value : this.id,
       cropType: data.cropType.present ? data.cropType.value : this.cropType,
+      cropName: data.cropName.present ? data.cropName.value : this.cropName,
       sowingDate: data.sowingDate.present
           ? data.sowingDate.value
           : this.sowingDate,
@@ -1324,6 +1359,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
           ..write('syncStatus: $syncStatus, ')
           ..write('id: $id, ')
           ..write('cropType: $cropType, ')
+          ..write('cropName: $cropName, ')
           ..write('sowingDate: $sowingDate, ')
           ..write('deletedAt: $deletedAt')
           ..write(')'))
@@ -1331,8 +1367,15 @@ class CropRow extends DataClass implements Insertable<CropRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(updatedAt, syncStatus, id, cropType, sowingDate, deletedAt);
+  int get hashCode => Object.hash(
+    updatedAt,
+    syncStatus,
+    id,
+    cropType,
+    cropName,
+    sowingDate,
+    deletedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1341,6 +1384,7 @@ class CropRow extends DataClass implements Insertable<CropRow> {
           other.syncStatus == this.syncStatus &&
           other.id == this.id &&
           other.cropType == this.cropType &&
+          other.cropName == this.cropName &&
           other.sowingDate == this.sowingDate &&
           other.deletedAt == this.deletedAt);
 }
@@ -1350,6 +1394,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
   final Value<SyncStatus> syncStatus;
   final Value<String> id;
   final Value<String> cropType;
+  final Value<String?> cropName;
   final Value<DateTime> sowingDate;
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
@@ -1358,6 +1403,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
     this.syncStatus = const Value.absent(),
     this.id = const Value.absent(),
     this.cropType = const Value.absent(),
+    this.cropName = const Value.absent(),
     this.sowingDate = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1367,6 +1413,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
     this.syncStatus = const Value.absent(),
     required String id,
     required String cropType,
+    this.cropName = const Value.absent(),
     required DateTime sowingDate,
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1379,6 +1426,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
     Expression<String>? syncStatus,
     Expression<String>? id,
     Expression<String>? cropType,
+    Expression<String>? cropName,
     Expression<DateTime>? sowingDate,
     Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
@@ -1388,6 +1436,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
       if (syncStatus != null) 'sync_status': syncStatus,
       if (id != null) 'id': id,
       if (cropType != null) 'crop_type': cropType,
+      if (cropName != null) 'crop_name': cropName,
       if (sowingDate != null) 'sowing_date': sowingDate,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1399,6 +1448,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
     Value<SyncStatus>? syncStatus,
     Value<String>? id,
     Value<String>? cropType,
+    Value<String?>? cropName,
     Value<DateTime>? sowingDate,
     Value<DateTime?>? deletedAt,
     Value<int>? rowid,
@@ -1408,6 +1458,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
       syncStatus: syncStatus ?? this.syncStatus,
       id: id ?? this.id,
       cropType: cropType ?? this.cropType,
+      cropName: cropName ?? this.cropName,
       sowingDate: sowingDate ?? this.sowingDate,
       deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
@@ -1431,6 +1482,9 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
     if (cropType.present) {
       map['crop_type'] = Variable<String>(cropType.value);
     }
+    if (cropName.present) {
+      map['crop_name'] = Variable<String>(cropName.value);
+    }
     if (sowingDate.present) {
       map['sowing_date'] = Variable<DateTime>(sowingDate.value);
     }
@@ -1450,6 +1504,7 @@ class CropsCompanion extends UpdateCompanion<CropRow> {
           ..write('syncStatus: $syncStatus, ')
           ..write('id: $id, ')
           ..write('cropType: $cropType, ')
+          ..write('cropName: $cropName, ')
           ..write('sowingDate: $sowingDate, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
@@ -2171,6 +2226,17 @@ class $ProblemLogsTable extends ProblemLogs
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cropNameMeta = const VerificationMeta(
+    'cropName',
+  );
+  @override
+  late final GeneratedColumn<String> cropName = GeneratedColumn<String>(
+    'crop_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -2243,6 +2309,7 @@ class $ProblemLogsTable extends ProblemLogs
     category,
     cropId,
     cropType,
+    cropName,
     note,
     photoPath,
     remoteUrl,
@@ -2293,6 +2360,12 @@ class $ProblemLogsTable extends ProblemLogs
       context.handle(
         _cropTypeMeta,
         cropType.isAcceptableOrUnknown(data['crop_type']!, _cropTypeMeta),
+      );
+    }
+    if (data.containsKey('crop_name')) {
+      context.handle(
+        _cropNameMeta,
+        cropName.isAcceptableOrUnknown(data['crop_name']!, _cropNameMeta),
       );
     }
     if (data.containsKey('note')) {
@@ -2371,6 +2444,10 @@ class $ProblemLogsTable extends ProblemLogs
         DriftSqlType.string,
         data['${effectivePrefix}crop_type'],
       ),
+      cropName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}crop_name'],
+      ),
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
@@ -2414,6 +2491,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
   final String category;
   final String? cropId;
   final String? cropType;
+  final String? cropName;
   final String? note;
   final String? photoPath;
   final String? remoteUrl;
@@ -2429,6 +2507,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
     required this.category,
     this.cropId,
     this.cropType,
+    this.cropName,
     this.note,
     this.photoPath,
     this.remoteUrl,
@@ -2452,6 +2531,9 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
     }
     if (!nullToAbsent || cropType != null) {
       map['crop_type'] = Variable<String>(cropType);
+    }
+    if (!nullToAbsent || cropName != null) {
+      map['crop_name'] = Variable<String>(cropName);
     }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
@@ -2484,6 +2566,9 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
       cropType: cropType == null && nullToAbsent
           ? const Value.absent()
           : Value(cropType),
+      cropName: cropName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cropName),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       photoPath: photoPath == null && nullToAbsent
           ? const Value.absent()
@@ -2515,6 +2600,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
       category: serializer.fromJson<String>(json['category']),
       cropId: serializer.fromJson<String?>(json['cropId']),
       cropType: serializer.fromJson<String?>(json['cropType']),
+      cropName: serializer.fromJson<String?>(json['cropName']),
       note: serializer.fromJson<String?>(json['note']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
       remoteUrl: serializer.fromJson<String?>(json['remoteUrl']),
@@ -2535,6 +2621,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
       'category': serializer.toJson<String>(category),
       'cropId': serializer.toJson<String?>(cropId),
       'cropType': serializer.toJson<String?>(cropType),
+      'cropName': serializer.toJson<String?>(cropName),
       'note': serializer.toJson<String?>(note),
       'photoPath': serializer.toJson<String?>(photoPath),
       'remoteUrl': serializer.toJson<String?>(remoteUrl),
@@ -2551,6 +2638,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
     String? category,
     Value<String?> cropId = const Value.absent(),
     Value<String?> cropType = const Value.absent(),
+    Value<String?> cropName = const Value.absent(),
     Value<String?> note = const Value.absent(),
     Value<String?> photoPath = const Value.absent(),
     Value<String?> remoteUrl = const Value.absent(),
@@ -2564,6 +2652,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
     category: category ?? this.category,
     cropId: cropId.present ? cropId.value : this.cropId,
     cropType: cropType.present ? cropType.value : this.cropType,
+    cropName: cropName.present ? cropName.value : this.cropName,
     note: note.present ? note.value : this.note,
     photoPath: photoPath.present ? photoPath.value : this.photoPath,
     remoteUrl: remoteUrl.present ? remoteUrl.value : this.remoteUrl,
@@ -2583,6 +2672,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
       category: data.category.present ? data.category.value : this.category,
       cropId: data.cropId.present ? data.cropId.value : this.cropId,
       cropType: data.cropType.present ? data.cropType.value : this.cropType,
+      cropName: data.cropName.present ? data.cropName.value : this.cropName,
       note: data.note.present ? data.note.value : this.note,
       photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
       remoteUrl: data.remoteUrl.present ? data.remoteUrl.value : this.remoteUrl,
@@ -2603,6 +2693,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
           ..write('category: $category, ')
           ..write('cropId: $cropId, ')
           ..write('cropType: $cropType, ')
+          ..write('cropName: $cropName, ')
           ..write('note: $note, ')
           ..write('photoPath: $photoPath, ')
           ..write('remoteUrl: $remoteUrl, ')
@@ -2621,6 +2712,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
     category,
     cropId,
     cropType,
+    cropName,
     note,
     photoPath,
     remoteUrl,
@@ -2638,6 +2730,7 @@ class ProblemLogRow extends DataClass implements Insertable<ProblemLogRow> {
           other.category == this.category &&
           other.cropId == this.cropId &&
           other.cropType == this.cropType &&
+          other.cropName == this.cropName &&
           other.note == this.note &&
           other.photoPath == this.photoPath &&
           other.remoteUrl == this.remoteUrl &&
@@ -2653,6 +2746,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
   final Value<String> category;
   final Value<String?> cropId;
   final Value<String?> cropType;
+  final Value<String?> cropName;
   final Value<String?> note;
   final Value<String?> photoPath;
   final Value<String?> remoteUrl;
@@ -2667,6 +2761,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
     this.category = const Value.absent(),
     this.cropId = const Value.absent(),
     this.cropType = const Value.absent(),
+    this.cropName = const Value.absent(),
     this.note = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.remoteUrl = const Value.absent(),
@@ -2682,6 +2777,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
     required String category,
     this.cropId = const Value.absent(),
     this.cropType = const Value.absent(),
+    this.cropName = const Value.absent(),
     this.note = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.remoteUrl = const Value.absent(),
@@ -2700,6 +2796,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
     Expression<String>? category,
     Expression<String>? cropId,
     Expression<String>? cropType,
+    Expression<String>? cropName,
     Expression<String>? note,
     Expression<String>? photoPath,
     Expression<String>? remoteUrl,
@@ -2715,6 +2812,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
       if (category != null) 'category': category,
       if (cropId != null) 'crop_id': cropId,
       if (cropType != null) 'crop_type': cropType,
+      if (cropName != null) 'crop_name': cropName,
       if (note != null) 'note': note,
       if (photoPath != null) 'photo_path': photoPath,
       if (remoteUrl != null) 'remote_url': remoteUrl,
@@ -2732,6 +2830,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
     Value<String>? category,
     Value<String?>? cropId,
     Value<String?>? cropType,
+    Value<String?>? cropName,
     Value<String?>? note,
     Value<String?>? photoPath,
     Value<String?>? remoteUrl,
@@ -2747,6 +2846,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
       category: category ?? this.category,
       cropId: cropId ?? this.cropId,
       cropType: cropType ?? this.cropType,
+      cropName: cropName ?? this.cropName,
       note: note ?? this.note,
       photoPath: photoPath ?? this.photoPath,
       remoteUrl: remoteUrl ?? this.remoteUrl,
@@ -2779,6 +2879,9 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
     }
     if (cropType.present) {
       map['crop_type'] = Variable<String>(cropType.value);
+    }
+    if (cropName.present) {
+      map['crop_name'] = Variable<String>(cropName.value);
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
@@ -2813,6 +2916,7 @@ class ProblemLogsCompanion extends UpdateCompanion<ProblemLogRow> {
           ..write('category: $category, ')
           ..write('cropId: $cropId, ')
           ..write('cropType: $cropType, ')
+          ..write('cropName: $cropName, ')
           ..write('note: $note, ')
           ..write('photoPath: $photoPath, ')
           ..write('remoteUrl: $remoteUrl, ')
@@ -3911,6 +4015,7 @@ typedef $$CropsTableCreateCompanionBuilder = CropsCompanion Function({
   Value<SyncStatus> syncStatus,
   required String id,
   required String cropType,
+  Value<String?> cropName,
   required DateTime sowingDate,
   Value<DateTime?> deletedAt,
   Value<int> rowid,
@@ -3920,6 +4025,7 @@ typedef $$CropsTableUpdateCompanionBuilder = CropsCompanion Function({
   Value<SyncStatus> syncStatus,
   Value<String> id,
   Value<String> cropType,
+  Value<String?> cropName,
   Value<DateTime> sowingDate,
   Value<DateTime?> deletedAt,
   Value<int> rowid,
@@ -3951,6 +4057,11 @@ class $$CropsTableFilterComposer extends Composer<_$AppDatabase, $CropsTable> {
 
   ColumnFilters<String> get cropType => $composableBuilder(
     column: $table.cropType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cropName => $composableBuilder(
+    column: $table.cropName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3994,6 +4105,11 @@ class $$CropsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get cropName => $composableBuilder(
+    column: $table.cropName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get sowingDate => $composableBuilder(
     column: $table.sowingDate,
     builder: (column) => ColumnOrderings(column),
@@ -4028,6 +4144,9 @@ class $$CropsTableAnnotationComposer
 
   GeneratedColumn<String> get cropType =>
       $composableBuilder(column: $table.cropType, builder: (column) => column);
+
+  GeneratedColumn<String> get cropName =>
+      $composableBuilder(column: $table.cropName, builder: (column) => column);
 
   GeneratedColumn<DateTime> get sowingDate => $composableBuilder(
     column: $table.sowingDate,
@@ -4070,6 +4189,7 @@ class $$CropsTableTableManager
                 Value<SyncStatus> syncStatus = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> cropType = const Value.absent(),
+                Value<String?> cropName = const Value.absent(),
                 Value<DateTime> sowingDate = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -4078,6 +4198,7 @@ class $$CropsTableTableManager
                 syncStatus: syncStatus,
                 id: id,
                 cropType: cropType,
+                cropName: cropName,
                 sowingDate: sowingDate,
                 deletedAt: deletedAt,
                 rowid: rowid,
@@ -4088,6 +4209,7 @@ class $$CropsTableTableManager
                 Value<SyncStatus> syncStatus = const Value.absent(),
                 required String id,
                 required String cropType,
+                Value<String?> cropName = const Value.absent(),
                 required DateTime sowingDate,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -4096,6 +4218,7 @@ class $$CropsTableTableManager
                 syncStatus: syncStatus,
                 id: id,
                 cropType: cropType,
+                cropName: cropName,
                 sowingDate: sowingDate,
                 deletedAt: deletedAt,
                 rowid: rowid,
@@ -4535,6 +4658,7 @@ typedef $$ProblemLogsTableCreateCompanionBuilder =
       required String category,
       Value<String?> cropId,
       Value<String?> cropType,
+      Value<String?> cropName,
       Value<String?> note,
       Value<String?> photoPath,
       Value<String?> remoteUrl,
@@ -4551,6 +4675,7 @@ typedef $$ProblemLogsTableUpdateCompanionBuilder =
       Value<String> category,
       Value<String?> cropId,
       Value<String?> cropType,
+      Value<String?> cropName,
       Value<String?> note,
       Value<String?> photoPath,
       Value<String?> remoteUrl,
@@ -4597,6 +4722,11 @@ class $$ProblemLogsTableFilterComposer
 
   ColumnFilters<String> get cropType => $composableBuilder(
     column: $table.cropType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cropName => $composableBuilder(
+    column: $table.cropName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4670,6 +4800,11 @@ class $$ProblemLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get cropName => $composableBuilder(
+    column: $table.cropName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
@@ -4731,6 +4866,9 @@ class $$ProblemLogsTableAnnotationComposer
   GeneratedColumn<String> get cropType =>
       $composableBuilder(column: $table.cropType, builder: (column) => column);
 
+  GeneratedColumn<String> get cropName =>
+      $composableBuilder(column: $table.cropName, builder: (column) => column);
+
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
@@ -4789,6 +4927,7 @@ class $$ProblemLogsTableTableManager
                 Value<String> category = const Value.absent(),
                 Value<String?> cropId = const Value.absent(),
                 Value<String?> cropType = const Value.absent(),
+                Value<String?> cropName = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<String?> remoteUrl = const Value.absent(),
@@ -4803,6 +4942,7 @@ class $$ProblemLogsTableTableManager
                 category: category,
                 cropId: cropId,
                 cropType: cropType,
+                cropName: cropName,
                 note: note,
                 photoPath: photoPath,
                 remoteUrl: remoteUrl,
@@ -4819,6 +4959,7 @@ class $$ProblemLogsTableTableManager
                 required String category,
                 Value<String?> cropId = const Value.absent(),
                 Value<String?> cropType = const Value.absent(),
+                Value<String?> cropName = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<String?> remoteUrl = const Value.absent(),
@@ -4833,6 +4974,7 @@ class $$ProblemLogsTableTableManager
                 category: category,
                 cropId: cropId,
                 cropType: cropType,
+                cropName: cropName,
                 note: note,
                 photoPath: photoPath,
                 remoteUrl: remoteUrl,

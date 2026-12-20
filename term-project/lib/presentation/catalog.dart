@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../domain/entities/crop.dart';
 import '../domain/entities/crop_lifecycle.dart';
+import '../domain/entities/problem_log.dart';
 import '../domain/entities/region.dart';
 import '../domain/entities/user_profile.dart';
 import '../domain/entities/weather.dart';
@@ -29,6 +31,19 @@ const cropOptions = [
 
 CropOption cropOption(String id) =>
     cropOptions.firstWhere((c) => c.id == id, orElse: () => cropOptions.last);
+
+/// Longest name a farmer can type. Well under what the security rules accept.
+const maxCropNameLength = 40;
+
+extension CropDisplayName on Crop {
+  String get displayName => cropName ?? cropOption(cropType).urduName;
+}
+
+extension ProblemCropName on ProblemLog {
+  /// Null when no crop was chosen.
+  String? get cropDisplayName =>
+      cropName ?? (cropType == null ? null : cropOption(cropType!).urduName);
+}
 
 class ProblemCategory {
   const ProblemCategory(

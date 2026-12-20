@@ -36,8 +36,16 @@ void main() {
           for (final type in ['wheat', 'sugarcane']) {
             await crops.add(cropType: type, sowingDate: DateTime.now());
           }
+          // The longest name allowed. This is the crop that gets opened.
+          await crops.add(
+            cropType: 'other',
+            cropName: 'لمبا نام ' * 4 + 'پیاز',
+            sowingDate: DateTime.now(),
+          );
           await problems.add(category: 'pests', cropType: 'wheat', note: 'نوٹ');
-          cropId = (await crops.watchAll().first).first.id;
+          cropId = (await crops.watchAll().first)
+              .firstWhere((c) => c.cropName != null)
+              .id;
           problemId = (await problems.watchAll().first).single.id;
         });
 

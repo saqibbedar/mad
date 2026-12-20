@@ -35,6 +35,7 @@ class LogProblem {
         category: category,
         cropId: crop?.id,
         cropType: crop?.cropType,
+        cropName: crop?.cropName,
         note: note,
         photoPath: saved,
         weather: weather,

@@ -26,6 +26,7 @@ class ProblemLog {
     required this.updatedAt,
     this.cropId,
     this.cropType,
+    this.cropName,
     this.note,
     this.photoPath,
     this.remoteUrl,
@@ -41,8 +42,10 @@ class ProblemLog {
   final DateTime updatedAt;
   final String? cropId;
 
-  /// Kept next to [cropId] so the log still reads well if the crop is deleted.
+  /// Type and name are kept next to [cropId], so the log still reads well if
+  /// the crop is deleted.
   final String? cropType;
+  final String? cropName;
   final String? note;
   final String? photoPath;
   final String? remoteUrl;

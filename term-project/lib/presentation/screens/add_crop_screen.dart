@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,6 +28,15 @@ class _AddCropScreenState extends ConsumerState<AddCropScreen> {
   DateTime _sowingDate = DateUtils.dateOnly(DateTime.now());
   bool _showCropError = false;
   bool _saving = false;
+  final _name = TextEditingController();
+
+  bool get _isOther => _crop?.id == 'other';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickDate() async {
     final picked = await pickSowingDate(context, _sowingDate);
@@ -45,7 +55,11 @@ class _AddCropScreenState extends ConsumerState<AddCropScreen> {
       messenger,
       () => ref
           .read(cropsRepositoryProvider)
-          .add(cropType: crop.id, sowingDate: _sowingDate),
+          .add(
+            cropType: crop.id,
+            cropName: _isOther ? _name.text : null,
+            sowingDate: _sowingDate,
+          ),
     );
     if (!mounted) return;
     if (!saved) {
@@ -97,6 +111,19 @@ class _AddCropScreenState extends ConsumerState<AddCropScreen> {
                 'فصل منتخب کریں · Please select a crop',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+            if (_isOther) ...[
+              const SizedBox(height: Gap.m),
+              TextField(
+                controller: _name,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(maxCropNameLength),
+                ],
+                decoration: const InputDecoration(
+                  labelText: 'فصل کا نام (اختیاری)',
+                  hintText: 'مثلاً آلو، پیاز، چنا',
                 ),
               ),
             ],

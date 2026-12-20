@@ -162,6 +162,7 @@ class CloudSyncRepository implements SyncRepository {
                 CropsCompanion.insert(
                   id: id,
                   cropType: data['cropType']! as String,
+                  cropName: Value(data['cropName'] as String?),
                   sowingDate: data['sowingDate']! as DateTime,
                   deletedAt: Value(data['deletedAt'] as DateTime?),
                   updatedAt: updatedAt,
@@ -194,6 +195,7 @@ class CloudSyncRepository implements SyncRepository {
                   category: data['category']! as String,
                   cropId: Value(data['cropId'] as String?),
                   cropType: Value(data['cropType'] as String?),
+                  cropName: Value(data['cropName'] as String?),
                   note: Value(data['note'] as String?),
                   weatherSnapshot: Value(
                     weather == null ? null : jsonEncode(weather),
@@ -258,6 +260,7 @@ class CloudSyncRepository implements SyncRepository {
       path: (row) => '$root/crops/${row.id}',
       data: (row) => {
         'cropType': row.cropType,
+        'cropName': ?row.cropName,
         'sowingDate': row.sowingDate,
         'updatedAt': row.updatedAt,
         'deletedAt': row.deletedAt,
@@ -283,6 +286,7 @@ class CloudSyncRepository implements SyncRepository {
         'category': row.category,
         'cropId': row.cropId,
         'cropType': row.cropType,
+        'cropName': ?row.cropName,
         'note': row.note,
         'weather': row.weatherSnapshot == null
             ? null

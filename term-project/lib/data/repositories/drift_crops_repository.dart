@@ -54,17 +54,25 @@ class DriftCropsRepository implements CropsRepository {
   }
 
   @override
-  Future<void> add({required String cropType, required DateTime sowingDate}) =>
-      _db
-          .into(_db.crops)
-          .insert(
-            CropsCompanion.insert(
-              id: const Uuid().v4(),
-              cropType: cropType,
-              sowingDate: sowingDate,
-              updatedAt: DateTime.now(),
-            ),
-          );
+  Future<void> add({
+    required String cropType,
+    required DateTime sowingDate,
+    String? cropName,
+  }) => _db
+      .into(_db.crops)
+      .insert(
+        CropsCompanion.insert(
+          id: const Uuid().v4(),
+          cropType: cropType,
+          cropName: Value(_textOrNull(cropName)),
+          sowingDate: sowingDate,
+          updatedAt: DateTime.now(),
+        ),
+      );
+
+  @override
+  Future<void> rename(String id, String cropName) =>
+      _change(id, CropsCompanion(cropName: Value(_textOrNull(cropName))));
 
   @override
   Future<void> updateSowingDate(String id, DateTime sowingDate) =>
@@ -78,6 +86,11 @@ class DriftCropsRepository implements CropsRepository {
   Future<void> restore(String id) =>
       _change(id, const CropsCompanion(deletedAt: Value(null)));
 
+  String? _textOrNull(String? text) {
+    final trimmed = text?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
   // Every change goes back to pending, so the sync step picks it up.
   Future<void> _change(String id, CropsCompanion change) =>
       (_db.update(_db.crops)..where((t) => t.id.equals(id))).write(
@@ -90,6 +103,7 @@ class DriftCropsRepository implements CropsRepository {
   Crop _toCrop(CropRow row) => Crop(
     id: row.id,
     cropType: row.cropType,
+    cropName: row.cropName,
     sowingDate: row.sowingDate,
     updatedAt: row.updatedAt,
     syncStatus: row.syncStatus,

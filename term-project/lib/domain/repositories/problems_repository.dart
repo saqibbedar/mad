@@ -8,6 +8,7 @@ abstract class ProblemsRepository {
     required String category,
     String? cropId,
     String? cropType,
+    String? cropName,
     String? note,
     String? photoPath,
     WeatherSnapshot? weather,

@@ -94,11 +94,10 @@ class _CropCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final crop = progress.crop;
-    final option = cropOption(crop.cropType);
     final repository = ref.read(cropsRepositoryProvider);
 
     return SwipeToDelete(
-      label: option.urduName,
+      label: crop.displayName,
       onDelete: () => repository.remove(crop.id),
       onUndo: () => repository.restore(crop.id),
       child: Card(
@@ -117,7 +116,7 @@ class _CropCard extends ConsumerWidget {
                       radius: 24,
                       backgroundColor: theme.colorScheme.primaryContainer,
                       child: Icon(
-                        option.icon,
+                        cropOption(crop.cropType).icon,
                         color: theme.colorScheme.onPrimaryContainer,
                       ),
                     ),
@@ -127,7 +126,7 @@ class _CropCard extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            option.urduName,
+                            crop.displayName,
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),

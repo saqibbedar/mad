@@ -30,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
 
   // Raise this and add an onUpgrade step whenever a table changes.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +46,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(regions);
         await _seedRegions();
         await _nameGpsFarm();
+      }
+      if (from < 3) {
+        await m.addColumn(crops, crops.cropName);
+        await m.addColumn(problemLogs, problemLogs.cropName);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

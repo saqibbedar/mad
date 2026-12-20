@@ -60,6 +60,19 @@ void main() {
       expect(crop.syncStatus, SyncStatus.pending);
     });
 
+    test('a name is trimmed, and a blank one is not stored', () async {
+      final sown = DateTime(2026, 6, 1);
+      await repo.add(cropType: 'other', cropName: ' آلو ', sowingDate: sown);
+      final crop = (await repo.watchAll().first).single;
+      expect(crop.cropName, 'آلو');
+
+      await markCropsSynced();
+      await repo.rename(crop.id, '  ');
+      final renamed = (await repo.watchAll().first).single;
+      expect(renamed.cropName, isNull);
+      expect(renamed.syncStatus, SyncStatus.pending);
+    });
+
     test('every crop type has four ordered stages', () async {
       final all = await repo.lifecycles();
       expect(all.keys, containsAll(['wheat', 'cotton', 'rice', 'other']));
@@ -177,6 +190,21 @@ void main() {
             INSERT INTO user_profile
               (updated_at, lat, lng, region_id, dark_mode_enabled)
               VALUES (0, $farm, 1);
+            CREATE TABLE crops (id TEXT NOT NULL, crop_type TEXT NOT NULL,
+              sowing_date INTEGER NOT NULL, deleted_at INTEGER,
+              updated_at INTEGER NOT NULL,
+              sync_status TEXT NOT NULL DEFAULT 'pending', PRIMARY KEY (id));
+            CREATE TABLE problem_logs (id TEXT NOT NULL, category TEXT NOT NULL,
+              crop_id TEXT, crop_type TEXT, note TEXT, photo_path TEXT,
+              remote_url TEXT, weather_snapshot TEXT,
+              logged_at INTEGER NOT NULL, deleted_at INTEGER,
+              updated_at INTEGER NOT NULL,
+              sync_status TEXT NOT NULL DEFAULT 'pending', PRIMARY KEY (id));
+            INSERT INTO crops (id, crop_type, sowing_date, updated_at)
+              VALUES ('c', 'other', 0, 0);
+            INSERT INTO problem_logs
+              (id, category, crop_type, logged_at, updated_at)
+              VALUES ('p', 'pests', 'other', 0, 0);
             PRAGMA user_version = 1;
           '''),
         ),
@@ -193,6 +221,16 @@ void main() {
       expect(p.region!.id, 'swabi');
       expect(p.darkModeEnabled, isTrue);
       expect(await repo.regions(), hasLength(seedRegions.length));
+    });
+
+    test('crops and problems are kept, and a crop can be named', () async {
+      final old = await openOld('31.5, 74.3, NULL');
+      final repo = DriftCropsRepository(old);
+      expect((await repo.watchAll().first).single.cropName, isNull);
+      await repo.rename('c', 'آلو');
+      expect((await repo.watchAll().first).single.cropName, 'آلو');
+      final logs = await DriftProblemsRepository(old).watchAll().first;
+      expect((logs.single.id, logs.single.cropName), ('p', null));
     });
 
     test('a GPS farm keeps its position and gets a name', () async {

@@ -138,7 +138,7 @@ class _TagProblemScreenState extends ConsumerState<TagProblemScreen> {
                   for (final p in crops)
                     ChoiceChip(
                       avatar: Icon(cropOption(p.crop.cropType).icon),
-                      label: Text(cropOption(p.crop.cropType).urduName),
+                      label: Text(p.crop.displayName),
                       selected: selectedCrop?.id == p.crop.id,
                       onSelected: (_) => setState(() => _pickedCrop = p.crop),
                     ),

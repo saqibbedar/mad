@@ -31,7 +31,7 @@ class _ProblemLogScreenState extends ConsumerState<ProblemLogScreen> {
     final text = [
       category.urduTitle,
       category.englishTitle,
-      crop?.urduName,
+      log.cropDisplayName,
       crop?.englishName,
       log.note,
     ].nonNulls.join(' ').toLowerCase();

@@ -1,16 +1,15 @@
+import '../entities/crop.dart';
 import '../entities/crop_lifecycle.dart';
 import '../entities/crop_progress.dart';
 
 class PlannedReminder {
   const PlannedReminder({
-    required this.cropId,
-    required this.cropType,
+    required this.crop,
     required this.kind,
     required this.at,
   });
 
-  final String cropId;
-  final String cropType;
+  final Crop crop;
   final MilestoneKind kind;
   final DateTime at;
 }
@@ -27,12 +26,7 @@ class PlanReminders {
       for (final task in progress.upcoming)
         if (task.kind != MilestoneKind.inspection)
           if (_dueAt(progress, task) case final at when at.isAfter(now))
-            PlannedReminder(
-              cropId: progress.crop.id,
-              cropType: progress.crop.cropType,
-              kind: task.kind,
-              at: at,
-            ),
+            PlannedReminder(crop: progress.crop, kind: task.kind, at: at),
   ];
 
   // Counted from the sowing date, so it stays right if [progress] was

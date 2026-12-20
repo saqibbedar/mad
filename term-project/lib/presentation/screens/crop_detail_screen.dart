@@ -11,6 +11,7 @@ import '../providers.dart';
 import '../widgets/app_card.dart';
 import '../widgets/async_body.dart';
 import '../widgets/confirm_delete.dart';
+import '../widgets/crop_name_dialog.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
 import '../widgets/sowing_date_picker.dart';
@@ -24,8 +25,7 @@ class CropDetailScreen extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref, Crop crop) async {
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(cropsRepositoryProvider);
-    final name = cropOption(crop.cropType).urduName;
-    if (!await confirmDelete(context, name)) return;
+    if (!await confirmDelete(context, crop.displayName)) return;
     final deleted = await tryWrite(messenger, () => repository.remove(crop.id));
     if (deleted && context.mounted) {
       context.canPop() ? context.pop() : context.go('/crops');
@@ -43,6 +43,17 @@ class CropDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _editName(BuildContext context, WidgetRef ref, Crop crop) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(cropsRepositoryProvider);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => CropNameDialog(name: crop.cropName ?? ''),
+    );
+    if (name == null) return;
+    await tryWrite(messenger, () => repository.rename(crop.id, name));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final crops = ref.watch(cropsProvider);
@@ -50,11 +61,7 @@ class CropDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          progress == null
-              ? 'فصل کی تفصیل'
-              : cropOption(progress.crop.cropType).urduName,
-        ),
+        title: Text(progress?.crop.displayName ?? 'فصل کی تفصیل'),
         actions: [
           if (progress != null)
             IconButton(
@@ -73,6 +80,7 @@ class CropDetailScreen extends ConsumerWidget {
               : _Details(
                   progress: progress,
                   onEditDate: () => _editDate(context, ref, progress.crop),
+                  onEditName: () => _editName(context, ref, progress.crop),
                 ),
         ),
       ),
@@ -81,10 +89,15 @@ class CropDetailScreen extends ConsumerWidget {
 }
 
 class _Details extends StatelessWidget {
-  const _Details({required this.progress, required this.onEditDate});
+  const _Details({
+    required this.progress,
+    required this.onEditDate,
+    required this.onEditName,
+  });
 
   final CropProgress progress;
   final VoidCallback onEditDate;
+  final VoidCallback onEditName;
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +160,14 @@ class _Details extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Gap.m),
+        if (progress.crop.cropType == 'other') ...[
+          OutlinedButton.icon(
+            onPressed: onEditName,
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('فصل کا نام لکھیں · Edit name'),
+          ),
+          const SizedBox(height: Gap.s),
+        ],
         OutlinedButton.icon(
           onPressed: onEditDate,
           icon: const Icon(Icons.edit_calendar_outlined),

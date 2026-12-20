@@ -15,7 +15,5 @@ String syncLabel(SyncStatus status) => switch (status) {
 };
 
 /// "Crop · date", or only the date when no crop was chosen.
-String problemSubtitle(ProblemLog log) => [
-  if (log.cropType != null) cropOption(log.cropType!).urduName,
-  formatDate(log.loggedAt),
-].join(' · ');
+String problemSubtitle(ProblemLog log) =>
+    [?log.cropDisplayName, formatDate(log.loggedAt)].join(' · ');

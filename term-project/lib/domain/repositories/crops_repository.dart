@@ -9,7 +9,13 @@ abstract class CropsRepository {
   /// Reference data by crop type.
   Future<Map<String, CropLifecycle>> lifecycles();
 
-  Future<void> add({required String cropType, required DateTime sowingDate});
+  /// [cropName] is the farmer's own name. A blank one is not stored.
+  Future<void> add({
+    required String cropType,
+    required DateTime sowingDate,
+    String? cropName,
+  });
+  Future<void> rename(String id, String cropName);
   Future<void> updateSowingDate(String id, DateTime sowingDate);
   Future<void> remove(String id);
 

@@ -25,6 +25,7 @@ void main() {
     category: any(named: 'category'),
     cropId: any(named: 'cropId'),
     cropType: any(named: 'cropType'),
+    cropName: any(named: 'cropName'),
     note: any(named: 'note'),
     photoPath: any(named: 'photoPath'),
     weather: any(named: 'weather'),

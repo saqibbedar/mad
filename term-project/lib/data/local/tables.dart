@@ -51,6 +51,7 @@ class UserProfiles extends Table with Syncable {
 class Crops extends Table with Syncable {
   TextColumn get id => text()();
   TextColumn get cropType => text()();
+  TextColumn get cropName => text().nullable()();
   DateTimeColumn get sowingDate => dateTime()();
 
   /// Set instead of deleting the row, so the delete can be synced later.
@@ -91,6 +92,7 @@ class ProblemLogs extends Table with Syncable {
   TextColumn get category => text()();
   TextColumn get cropId => text().nullable()();
   TextColumn get cropType => text().nullable()();
+  TextColumn get cropName => text().nullable()();
   TextColumn get note => text().nullable()();
   TextColumn get photoPath => text().nullable()();
   TextColumn get remoteUrl => text().nullable()();

@@ -23,9 +23,9 @@ final reminderSyncProvider = Provider<void>((ref) {
   final reminders = [
     for (final p in planned)
       Reminder(
-        id: Object.hash(p.cropId, p.kind) & 0x7fffffff,
+        id: Object.hash(p.crop.id, p.kind) & 0x7fffffff,
         title: p.kind.urdu,
-        body: 'آج ${cropOption(p.cropType).urduName} کا کام ہے',
+        body: 'آج ${p.crop.displayName} کا کام ہے',
         at: p.at,
       ),
   ];

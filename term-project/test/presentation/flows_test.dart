@@ -9,6 +9,7 @@ import 'package:crop_and_weather_advisor/presentation/screens/farm_location_scre
 import 'package:crop_and_weather_advisor/presentation/screens/home_screen.dart';
 import 'package:crop_and_weather_advisor/presentation/screens/my_crops_screen.dart';
 import 'package:crop_and_weather_advisor/presentation/screens/settings_screen.dart';
+import 'package:crop_and_weather_advisor/presentation/widgets/sowing_date_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,8 +34,17 @@ class BrokenCrops implements CropsRepository {
   Future<void> add({
     required String cropType,
     required DateTime sowingDate,
-  }) async =>
-      _guard(() => _real.add(cropType: cropType, sowingDate: sowingDate));
+    String? cropName,
+  }) async => _guard(
+    () => _real.add(
+      cropType: cropType,
+      sowingDate: sowingDate,
+      cropName: cropName,
+    ),
+  );
+  @override
+  Future<void> rename(String id, String cropName) async =>
+      _guard(() => _real.rename(id, cropName));
   @override
   Future<void> remove(String id) async => _guard(() => _real.remove(id));
   @override
@@ -109,6 +119,67 @@ void main() {
       await pumpApp(tester); // restart
       await tapText(tester, 'فصلیں');
       expect(find.text('چاول'), findsOneWidget);
+    });
+
+    testWidgets('an "other" crop can be named, and renamed later', (
+      tester,
+    ) async {
+      final router = await pumpApp(tester);
+      router.go('/crops/add');
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      await tapText(tester, 'دیگر');
+      await tester.enterText(find.byType(TextField), ' آلو ');
+      await tester.pumpAndSettle();
+      await tapText(tester, 'محفوظ کریں');
+      expect(find.text('آلو'), findsOneWidget);
+
+      await tapText(tester, 'آلو');
+      await tapText(tester, 'فصل کا نام لکھیں · Edit name');
+      await tapText(tester, 'Cancel');
+      expect(find.text('آلو'), findsOneWidget);
+
+      await tapText(tester, 'فصل کا نام لکھیں · Edit name');
+      await tester.enterText(find.byType(TextField), 'پیاز');
+      await tapText(tester, 'Save');
+      expect(find.text('پیاز'), findsOneWidget);
+      expect(find.text('آلو'), findsNothing);
+    });
+
+    testWidgets('a name typed for "other" is not given to another crop', (
+      tester,
+    ) async {
+      final router = await pumpApp(tester);
+      router.go('/crops/add');
+      await tester.pumpAndSettle();
+      await tapText(tester, 'دیگر');
+      await tester.enterText(find.byType(TextField), 'آلو');
+      await tapText(tester, 'گندم');
+      await tapText(tester, 'محفوظ کریں');
+      final saved = await tester.runAsync(() => crops.watchAll().first);
+      expect((saved!.single.cropType, saved.single.cropName), ('wheat', null));
+    });
+
+    testWidgets('the calendar offers one year back, also for an older crop', (
+      tester,
+    ) async {
+      final today = DateUtils.dateOnly(DateTime.now());
+      await tester.runAsync(
+        () => crops.add(
+          cropType: 'wheat',
+          sowingDate: DateTime(today.year - 3, 5),
+        ),
+      );
+      await pumpApp(tester);
+      await tapText(tester, 'فصلیں');
+      await tapText(tester, 'گندم');
+      await tapText(tester, 'بوائی کی تاریخ بدلیں · Edit date');
+      final dialog = tester.widget<DatePickerDialog>(
+        find.byType(DatePickerDialog),
+      );
+      expect(dialog.firstDate, earliestSowingDate(today));
+      expect(dialog.initialDate, dialog.firstDate);
+      expect(dialog.lastDate, today);
     });
 
     testWidgets('swipe deletes and Undo brings it back', (tester) async {
@@ -198,6 +269,29 @@ void main() {
       expect(find.text('باقی ہے'), findsOneWidget);
       final logs = await tester.runAsync(() => problems.watchAll().first);
       expect(logs!.single.cropType, 'cotton');
+    });
+
+    testWidgets('a problem keeps the name of the crop, and is found by it', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => crops.add(
+          cropType: 'other',
+          cropName: 'آلو',
+          sowingDate: DateTime.now(),
+        ),
+      );
+      await tester.runAsync(() => problems.add(category: 'pests'));
+      await pumpApp(tester);
+      await takePhoto(tester);
+      await tapText(tester, 'دھبے');
+      await tapText(tester, 'محفوظ کریں');
+      expect(find.textContaining('آلو · '), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'آلو');
+      await tester.pumpAndSettle();
+      expect(find.text('دھبے'), findsOneWidget);
+      expect(find.text('کیڑے مکوڑے'), findsNothing);
     });
 
     testWidgets('search filters the log', (tester) async {

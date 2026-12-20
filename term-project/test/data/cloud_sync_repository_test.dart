@@ -86,6 +86,21 @@ void main() {
     expect(await other.pending(), 0);
   });
 
+  test('the own name of a crop reaches a new phone', () async {
+    await phone.crops.add(cropType: 'other', cropName: 'آلو', sowingDate: sown);
+    await phone.problems.add(
+      category: 'pests',
+      cropType: 'other',
+      cropName: 'آلو',
+    );
+    await phone.syncAs('a', isGuest: false);
+
+    final other = Phone(cloud);
+    await other.syncAs('a', isGuest: false);
+    expect((await other.crops.watchAll().first).single.cropName, 'آلو');
+    expect((await other.problems.watchAll().first).single.cropName, 'آلو');
+  });
+
   test('a delete reaches the other phone', () async {
     await phone.crops.add(cropType: 'rice', sowingDate: sown);
     await phone.syncAs('a');
