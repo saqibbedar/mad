@@ -6,6 +6,7 @@ import 'app/di.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'presentation/providers.dart';
+import 'presentation/reminders_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,7 @@ class CropAdvisorApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(reminderSyncProvider);
     final darkMode = ref.watch(
       profileProvider.select((p) => p.value?.darkModeEnabled ?? false),
     );

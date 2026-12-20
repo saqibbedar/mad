@@ -183,9 +183,7 @@ void main() {
         () => crops.add(cropType: 'cotton', sowingDate: DateTime.now()),
       );
       await pumpApp(tester);
-      await tapText(tester, 'کیمرہ');
-      await tester.tap(find.byKey(const Key('camera_shutter_button')));
-      await tester.pumpAndSettle();
+      await takePhoto(tester);
 
       await tapText(tester, 'محفوظ کریں');
       expect(

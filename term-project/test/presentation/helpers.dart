@@ -6,7 +6,12 @@ import 'package:crop_and_weather_advisor/data/local/app_database.dart';
 import 'package:crop_and_weather_advisor/domain/repositories/crops_repository.dart';
 import 'package:crop_and_weather_advisor/domain/repositories/problems_repository.dart';
 import 'package:crop_and_weather_advisor/domain/repositories/profile_repository.dart';
+import 'package:crop_and_weather_advisor/domain/services/location_service.dart';
+import 'package:crop_and_weather_advisor/domain/services/phone_dialler.dart';
+import 'package:crop_and_weather_advisor/domain/services/photo_store.dart';
+import 'package:crop_and_weather_advisor/domain/services/reminder_service.dart';
 import 'package:crop_and_weather_advisor/main.dart';
+import 'package:crop_and_weather_advisor/presentation/camera/field_camera.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +83,94 @@ Future<void> cacheForecast(String body, Duration age) async {
       );
 }
 
-/// A fresh in-memory database and a fake network behind the real repositories.
+class FakeLocation implements LocationService {
+  LocationFailureReason? failure;
+  final opened = <LocationFailureReason>[];
+
+  @override
+  Future<({double lat, double lng})> current() async {
+    if (failure case final reason?) throw LocationFailure(reason);
+    return (lat: 33.5, lng: 71.25);
+  }
+
+  @override
+  Future<void> openSettings(LocationFailureReason reason) async =>
+      opened.add(reason);
+}
+
+class FakeCamera implements FieldCamera {
+  CameraFailure? failure;
+  bool isOpen = false;
+  int timesOpened = 0;
+
+  @override
+  Future<void> open() async {
+    timesOpened++;
+    if (failure case final f?) throw f;
+    isOpen = true;
+  }
+
+  @override
+  Widget preview() => const ColoredBox(
+    color: Colors.grey,
+    child: SizedBox(width: 240, height: 320),
+  );
+
+  @override
+  Future<String> takePhoto() async => '/tmp/camera.jpg';
+
+  @override
+  Future<void> close() async => isOpen = false;
+}
+
+class FakePhotos implements PhotoStore {
+  final files = <String>{};
+
+  @override
+  Future<String> save(String sourcePath) async {
+    files.add('/photos/1.jpg');
+    return '/photos/1.jpg';
+  }
+
+  @override
+  Future<void> delete(String path) async => files.remove(path);
+}
+
+class FakeReminders implements ReminderService {
+  bool allowed = true;
+  int timesAsked = 0;
+  List<Reminder> scheduled = [];
+
+  @override
+  Future<bool> requestPermission() async {
+    timesAsked++;
+    return allowed;
+  }
+
+  @override
+  Future<void> replaceAll(List<Reminder> reminders) async =>
+      scheduled = reminders;
+}
+
+class FakeDialler implements PhoneDialler {
+  bool works = true;
+  final numbers = <String>[];
+
+  @override
+  Future<bool> open(String number) async {
+    numbers.add(number);
+    return works;
+  }
+}
+
+late FakeLocation location;
+late FakeCamera camera;
+late FakePhotos photos;
+late FakeReminders reminders;
+late FakeDialler dialler;
+
+/// A fresh in-memory database, with a fake network and fake phone hardware
+/// behind the real repositories.
 Future<void> setUpApp({http.Client? client}) async {
   await getIt.reset();
   configureDependencies(
@@ -90,6 +182,14 @@ Future<void> setUpApp({http.Client? client}) async {
       ),
     ),
   );
+  getIt
+    ..allowReassignment = true
+    ..registerSingleton<LocationService>(location = FakeLocation())
+    ..registerSingleton<PhotoStore>(photos = FakePhotos())
+    ..registerSingleton<ReminderService>(reminders = FakeReminders())
+    ..registerSingleton<PhoneDialler>(dialler = FakeDialler())
+    ..registerFactory<FieldCamera>(() => camera);
+  camera = FakeCamera();
 }
 
 Future<void> saveFarm() async {
@@ -116,9 +216,28 @@ Future<GoRouter> pumpApp(WidgetTester tester, {double width = 360}) async {
 }
 
 Future<void> tapText(WidgetTester tester, String text) async {
+  if (find.text(text).evaluate().isEmpty) {
+    // Further down a list, so not built yet.
+    await tester.scrollUntilVisible(
+      find.text(text),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+  }
   final finder = find.text(text).last;
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// From any tab: takes a photo and waits for the tag screen.
+Future<void> takePhoto(WidgetTester tester) async {
+  await tapText(tester, 'کیمرہ');
+  await tester.tap(find.byKey(const Key('camera_shutter_button')));
   await tester.pumpAndSettle();
 }

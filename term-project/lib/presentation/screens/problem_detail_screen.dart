@@ -9,6 +9,7 @@ import '../providers.dart';
 import '../widgets/async_body.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/ltr_text.dart';
+import '../widgets/problem_photo.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
 import '../widgets/sync_label.dart';
@@ -68,31 +69,23 @@ class ProblemDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Details extends StatelessWidget {
+class _Details extends ConsumerWidget {
   const _Details({required this.log});
 
   final ProblemLog log;
 
-  void _showHelpline(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('زرعی ماہر · Extension Officer'),
-        content: const Text(
-          'زرعی ہیلپ لائن: 0800-17000\nاپنی تصویر اور موسم کی تفصیل دکھائیں۔',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+  static const _helpline = '0800-17000';
+
+  Future<void> _call(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await ref.read(phoneDiallerProvider).open(_helpline)) return;
+    messenger.showSnackBar(
+      const SnackBar(content: Text('زرعی ہیلپ لائن: $_helpline')),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final category = problemCategory(log.category);
     final weather = log.weather;
@@ -100,12 +93,17 @@ class _Details extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(Gap.m),
       children: [
-        ImagePlaceholder(
-          icon: category.icon,
-          label: 'تصویر',
-          height: 200,
-          backgroundColor: category.color.withValues(alpha: 0.12),
-          foregroundColor: category.color,
+        ProblemPhoto(
+          path: log.photoPath,
+          width: double.infinity,
+          height: 280,
+          placeholder: ImagePlaceholder(
+            icon: category.icon,
+            label: 'تصویر نہیں ہے',
+            height: 200,
+            backgroundColor: category.color.withValues(alpha: 0.12),
+            foregroundColor: category.color,
+          ),
         ),
         const SizedBox(height: Gap.s),
         Row(
@@ -191,9 +189,9 @@ class _Details extends StatelessWidget {
         const AdvisorDisclaimer(),
         const SizedBox(height: Gap.s),
         OutlinedButton.icon(
-          onPressed: () => _showHelpline(context),
+          onPressed: () => _call(context, ref),
           icon: const Icon(Icons.phone_outlined),
-          label: const Text('رابطہ کریں · Contact an officer'),
+          label: const Text('زرعی ہیلپ لائن · $_helpline'),
         ),
       ],
     );

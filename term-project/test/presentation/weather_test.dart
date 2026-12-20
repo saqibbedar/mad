@@ -156,9 +156,7 @@ void main() {
     tester,
   ) async {
     await start(tester, online());
-    await tapText(tester, 'کیمرہ');
-    await tester.tap(find.byKey(const Key('camera_shutter_button')));
-    await tester.pumpAndSettle();
+    await takePhoto(tester);
     await tapText(tester, 'دھبے');
     await tapText(tester, 'محفوظ کریں');
     await tapText(tester, 'دھبے');

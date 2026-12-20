@@ -1,0 +1,207 @@
+import 'package:crop_and_weather_advisor/domain/services/location_service.dart';
+import 'package:crop_and_weather_advisor/presentation/camera/field_camera.dart';
+import 'package:crop_and_weather_advisor/presentation/screens/camera_capture_screen.dart';
+import 'package:crop_and_weather_advisor/presentation/screens/district_picker_screen.dart';
+import 'package:crop_and_weather_advisor/presentation/screens/home_screen.dart';
+import 'package:crop_and_weather_advisor/presentation/screens/tag_problem_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+void main() {
+  setUp(() => setUpApp());
+
+  group('GPS', () {
+    testWidgets('one tap saves where the phone is', (tester) async {
+      await pumpApp(tester);
+      await tapText(tester, 'میرا کھیت یہیں ہے');
+      expect(find.byType(HomeScreen), findsOneWidget);
+      final saved = await tester.runAsync(profile.get);
+      expect((saved!.lat, saved.lng), (33.5, 71.25));
+    });
+
+    for (final reason in LocationFailureReason.values) {
+      testWidgets('${reason.name}: explains and offers districts', (
+        tester,
+      ) async {
+        location.failure = reason;
+        await pumpApp(tester);
+        await tapText(tester, 'میرا کھیت یہیں ہے');
+        expect(find.byType(DistrictPickerScreen), findsOneWidget);
+        expect(find.byType(SnackBar), findsOneWidget);
+        final canFix =
+            reason == LocationFailureReason.gpsOff ||
+            reason == LocationFailureReason.deniedForever;
+        expect(
+          find.byType(SnackBarAction),
+          canFix ? findsOneWidget : findsNothing,
+        );
+
+        await tapText(tester, 'پشاور');
+        ScaffoldMessenger.of(tester.element(find.byType(DistrictPickerScreen)))
+            .clearSnackBars();
+        await tester.pumpAndSettle();
+        await tapText(tester, 'تصدیق کریں');
+        expect(find.byType(HomeScreen), findsOneWidget);
+      });
+    }
+  });
+
+  group('camera', () {
+    setUp(saveFarm);
+
+    testWidgets('the photo is stored with the problem', (tester) async {
+      await pumpApp(tester);
+      await takePhoto(tester);
+      expect(camera.isOpen, isFalse); // Free for other apps.
+      await tapText(tester, 'دھبے');
+      await tapText(tester, 'محفوظ کریں');
+      final logs = await tester.runAsync(() => problems.watchAll().first);
+      expect(logs!.single.photoPath, '/photos/1.jpg');
+    });
+
+    testWidgets('going back from the tag screen reopens the camera', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await takePhoto(tester);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(CameraCaptureScreen), findsOneWidget);
+      expect(camera.isOpen, isTrue);
+    });
+
+    testWidgets('without permission a problem can still be logged', (
+      tester,
+    ) async {
+      camera.failure = const CameraFailure(denied: true);
+      await pumpApp(tester);
+      await tapText(tester, 'کیمرہ');
+      expect(find.text('کیمرے کی اجازت نہیں ملی'), findsOneWidget);
+      await tapText(tester, 'تصویر کے بغیر جاری رکھیں');
+      await tapText(tester, 'دھبے');
+      await tapText(tester, 'محفوظ کریں');
+      final logs = await tester.runAsync(() => problems.watchAll().first);
+      expect(logs!.single.photoPath, isNull);
+    });
+
+    testWidgets('a refusal is asked again only after opening settings', (
+      tester,
+    ) async {
+      Future<void> leaveAndReturn() async {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+          await tester.pumpAndSettle();
+        }
+      }
+
+      camera.failure = const CameraFailure(denied: true);
+      await pumpApp(tester);
+      await tapText(tester, 'کیمرہ');
+      await leaveAndReturn();
+      expect(camera.timesOpened, 1);
+
+      await tapText(tester, 'فون کی ترتیبات کھولیں');
+      camera.failure = null;
+      await leaveAndReturn();
+      expect(camera.isOpen, isTrue);
+    });
+
+    testWidgets('is released in the background and comes back', (tester) async {
+      await pumpApp(tester);
+      await tapText(tester, 'کیمرہ');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(camera.isOpen, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(camera.isOpen, isTrue);
+    });
+
+    testWidgets('no camera at all still leads to the tag screen', (
+      tester,
+    ) async {
+      camera.failure = const CameraFailure(denied: false);
+      await pumpApp(tester);
+      await tapText(tester, 'کیمرہ');
+      await tapText(tester, 'تصویر کے بغیر جاری رکھیں');
+      expect(find.byType(TagProblemScreen), findsOneWidget);
+    });
+  });
+
+  group('reminders', () {
+    setUp(saveFarm);
+
+    testWidgets('follow the crops', (tester) async {
+      final router = await pumpApp(tester);
+      expect(reminders.scheduled, isEmpty);
+      router.go('/crops/add');
+      await tester.pumpAndSettle();
+      expect(reminders.timesAsked, 0);
+      await tapText(tester, 'گندم');
+      await tapText(tester, 'محفوظ کریں');
+      expect(reminders.timesAsked, 1);
+      expect(reminders.scheduled, hasLength(3));
+      expect(reminders.scheduled.map((r) => r.id).toSet(), hasLength(3));
+      expect(reminders.scheduled.first.body, contains('گندم'));
+
+      await tester.drag(find.text('گندم'), const Offset(330, 0));
+      await tester.pumpAndSettle();
+      expect(reminders.scheduled, isEmpty);
+    });
+
+    testWidgets('the switch turns them off, and on only when allowed', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => crops.add(cropType: 'wheat', sowingDate: DateTime.now()),
+      );
+      final router = await pumpApp(tester);
+      expect(reminders.scheduled, hasLength(3));
+      router.go('/settings');
+      await tester.pumpAndSettle();
+
+      await tapText(tester, 'یاد دہانیاں');
+      expect(reminders.scheduled, isEmpty);
+
+      reminders.allowed = false;
+      await tapText(tester, 'یاد دہانیاں');
+      expect(reminders.scheduled, isEmpty);
+      expect(find.textContaining('نوٹیفکیشن کی اجازت'), findsOneWidget);
+
+      reminders.allowed = true;
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+      await tapText(tester, 'یاد دہانیاں');
+      expect(reminders.scheduled, hasLength(3));
+    });
+  });
+
+  group('helpline', () {
+    setUp(saveFarm);
+
+    for (final works in [true, false]) {
+      testWidgets(works ? 'opens the dialler' : 'shows the number instead', (
+        tester,
+      ) async {
+        dialler.works = works;
+        await tester.runAsync(() => problems.add(category: 'pests'));
+        await pumpApp(tester);
+        await tapText(tester, 'ریکارڈ');
+        await tapText(tester, 'کیڑے مکوڑے');
+        await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.phone_outlined));
+        await tester.pumpAndSettle();
+        expect(dialler.numbers, ['0800-17000']);
+        expect(find.byType(SnackBar), works ? findsNothing : findsOneWidget);
+      });
+    }
+  });
+}

@@ -71,7 +71,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 const Icon(Icons.location_on_outlined, size: 18),
                 const SizedBox(width: Gap.s),
-                Text(region?.urduName ?? 'میرا کھیت'),
+                Flexible(
+                  child: Text(
+                    region?.urduName ?? 'میرا کھیت',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),

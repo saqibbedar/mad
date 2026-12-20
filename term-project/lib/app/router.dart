@@ -71,7 +71,8 @@ GoRouter createRouter() => GoRouter(
     ),
     GoRoute(
       path: '/problems/tag',
-      builder: (context, state) => const TagProblemScreen(),
+      builder: (context, state) =>
+          TagProblemScreen(photoPath: state.extra as String?),
     ),
     GoRoute(
       path: '/problems',

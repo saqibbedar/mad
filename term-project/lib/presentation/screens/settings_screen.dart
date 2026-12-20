@@ -6,6 +6,7 @@ import '../../app/spacing.dart';
 import '../../domain/entities/sync_status.dart';
 import '../../domain/entities/user_profile.dart';
 import '../providers.dart';
+import '../reminders_provider.dart';
 import '../widgets/app_card.dart';
 import '../widgets/async_body.dart';
 import '../widgets/link_account_dialog.dart';
@@ -31,6 +32,23 @@ class SettingsScreen extends ConsumerWidget {
       builder: (_) => LinkAccountDialog(isEmail: isEmail),
     );
     if (contact != null && context.mounted) _showNotConnected(context);
+  }
+
+  Future<void> _setReminders(
+    WidgetRef ref,
+    ScaffoldMessengerState messenger, {
+    required bool on,
+  }) async {
+    final repository = ref.read(profileRepositoryProvider);
+    if (on && !await allowReminders(ref.read(reminderServiceProvider))) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('فون کی ترتیبات میں نوٹیفکیشن کی اجازت دیں'),
+        ),
+      );
+      return;
+    }
+    await tryWrite(messenger, () => repository.setNotificationsEnabled(on));
   }
 
   @override
@@ -106,10 +124,7 @@ class SettingsScreen extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: Gap.s),
           child: SwitchListTile(
             value: profile.notificationsEnabled,
-            onChanged: (v) => tryWrite(
-              messenger,
-              () => repository.setNotificationsEnabled(v),
-            ),
+            onChanged: (v) => _setReminders(ref, messenger, on: v),
             title: const Text('یاد دہانیاں'),
           ),
         ),

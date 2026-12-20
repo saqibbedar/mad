@@ -9,6 +9,7 @@ import '../providers.dart';
 import '../widgets/async_body.dart';
 import '../widgets/card_list.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/problem_photo.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
 import '../widgets/swipe_to_delete.dart';
@@ -154,14 +155,19 @@ class _ProblemCard extends ConsumerWidget {
             padding: const EdgeInsets.all(Gap.m),
             child: Row(
               children: [
-                Container(
+                ProblemPhoto(
+                  path: log.photoPath,
                   width: 56,
                   height: 56,
-                  decoration: BoxDecoration(
-                    color: category.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
+                  placeholder: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: category.color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(category.icon, size: 28, color: category.color),
                   ),
-                  child: Icon(category.icon, size: 28, color: category.color),
                 ),
                 const SizedBox(width: Gap.s),
                 Expanded(

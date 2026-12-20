@@ -9,12 +9,16 @@ import '../catalog.dart';
 import '../providers.dart';
 import '../widgets/choice_tile.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/problem_photo.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
 import '../widgets/write_feedback.dart';
 
 class TagProblemScreen extends ConsumerStatefulWidget {
-  const TagProblemScreen({super.key});
+  const TagProblemScreen({super.key, this.photoPath});
+
+  /// Temporary file from the camera, or null when there is no photo.
+  final String? photoPath;
 
   @override
   ConsumerState<TagProblemScreen> createState() => _TagProblemScreenState();
@@ -50,7 +54,12 @@ class _TagProblemScreenState extends ConsumerState<TagProblemScreen> {
       messenger,
       () => ref
           .read(logProblemProvider)
-          .call(category: category.id, crop: crop, note: _note.text),
+          .call(
+            category: category.id,
+            crop: crop,
+            note: _note.text,
+            photoPath: widget.photoPath,
+          ),
     );
     if (!mounted) return;
     if (!saved) {
@@ -86,10 +95,15 @@ class _TagProblemScreenState extends ConsumerState<TagProblemScreen> {
         child: ListView(
           padding: const EdgeInsets.all(Gap.m),
           children: [
-            const ImagePlaceholder(
-              icon: Icons.photo_camera_back_outlined,
-              label: 'تصویر',
-              height: 150,
+            ProblemPhoto(
+              path: widget.photoPath,
+              width: double.infinity,
+              height: 200,
+              placeholder: const ImagePlaceholder(
+                icon: Icons.no_photography_outlined,
+                label: 'تصویر نہیں ہے',
+                height: 150,
+              ),
             ),
             const SizedBox(height: Gap.m),
             GridView.count(

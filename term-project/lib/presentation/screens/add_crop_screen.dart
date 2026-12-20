@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/spacing.dart';
 import '../catalog.dart';
 import '../providers.dart';
+import '../reminders_provider.dart';
 import '../widgets/choice_tile.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
@@ -48,6 +51,10 @@ class _AddCropScreenState extends ConsumerState<AddCropScreen> {
     if (!saved) {
       setState(() => _saving = false);
       return;
+    }
+    // The first crop is when reminders start to make sense, so ask now.
+    if (ref.read(profileProvider).value?.notificationsEnabled ?? false) {
+      unawaited(allowReminders(ref.read(reminderServiceProvider)));
     }
     messenger.showSnackBar(
       const SnackBar(content: Text('محفوظ ہو گیا · Saved')),

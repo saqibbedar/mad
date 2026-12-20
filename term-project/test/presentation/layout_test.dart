@@ -32,7 +32,7 @@ void main() {
         late String problemId;
         await tester.runAsync(() async {
           await setUpApp();
-          await saveFarm();
+          await profile.saveGpsLocation(lat: 34.1234, lng: 72.1234);
           for (final type in ['wheat', 'sugarcane']) {
             await crops.add(cropType: type, sowingDate: DateTime.now());
           }
