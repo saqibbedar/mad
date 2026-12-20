@@ -1,0 +1,76 @@
+# Commands for working on Crop Advisor. Install just: https://just.systems
+# The checks are the same ones GitHub runs on a pull request.
+
+set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
+
+python := if os_family() == "windows" { "python" } else { "python3" }
+
+# Show this list
+default:
+    @just --list --unsorted
+
+# Download the packages
+[group('start')]
+setup:
+    flutter pub get
+
+# Run the app on a connected phone
+[group('start')]
+run *args:
+    flutter run {{args}}
+
+# Code quality: format, analyzer, secrets, version (a few seconds)
+[group('check')]
+cq:
+    {{python}} scripts/check.py format analyze secrets version
+
+# Tests, with at least 60% coverage
+[group('check')]
+test:
+    {{python}} scripts/check.py test
+
+# Build the Android app for testing
+[group('check')]
+build:
+    {{python}} scripts/check.py build
+
+# Everything. Run this before a pull request
+[group('check')]
+prepush:
+    {{python}} scripts/check.py
+
+# Format the code and apply automatic fixes
+[group('fix')]
+fix:
+    dart fix --apply
+    dart format lib test
+
+# Generate the Drift, Freezed and JSON code again
+[group('fix')]
+gen:
+    dart run build_runner build
+
+# Draw the app icons again (needs Pillow)
+[group('fix')]
+logo:
+    {{python}} tool/make_logo.py
+
+# Set a new version, for example: just bump 1.1.0
+[group('release')]
+bump version:
+    {{python}} scripts/release.py bump {{version}}
+
+# Show what the release page will say
+[group('release')]
+release-plan:
+    {{python}} scripts/release.py plan
+
+# Build the signed APK and bundle on this computer
+[group('release')]
+release-build:
+    {{python}} scripts/release.py build
+
+# Publish firestore.rules to Firebase
+[group('release')]
+rules:
+    firebase deploy --only firestore:rules

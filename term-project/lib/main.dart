@@ -31,7 +31,7 @@ class CropAdvisorApp extends ConsumerWidget {
       profileProvider.select((p) => p.value?.darkModeEnabled ?? false),
     );
     return MaterialApp.router(
-      title: 'موسم اور فصل · Crop & Weather Advisor',
+      title: 'Crop Advisor',
       debugShowCheckedModeBanner: false,
       // Urdu also makes the whole layout right-to-left.
       locale: const Locale('ur'),

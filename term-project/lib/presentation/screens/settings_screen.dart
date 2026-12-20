@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/spacing.dart';
+import '../../app/version.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/services/auth_service.dart';
 import '../catalog.dart';
@@ -280,7 +281,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: Gap.m),
         Text(
-          'v1.0 · Weather data by Open-Meteo.com\nPlace data by GeoNames.org (CC BY 4.0)',
+          'v$appVersion · Weather data by Open-Meteo.com\nPlace data by GeoNames.org (CC BY 4.0)',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

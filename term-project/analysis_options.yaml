@@ -13,6 +13,10 @@ analyzer:
   exclude:
     - build/**
     - android/**
+  errors:
+    # Flutter 3.50 moves Material to the material_ui package, and reports every
+    # import of the old one. Remove this line after moving over.
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the

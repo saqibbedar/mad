@@ -1,5 +1,7 @@
 # Crop and Weather Advisor
 
+[![CI](https://github.com/saqibbedar/mad/actions/workflows/ci.yaml/badge.svg?event=pull_request)](https://github.com/saqibbedar/mad/actions/workflows/ci.yaml)
+
 An offline-first mobile app that helps small-scale farmers decide what to do in the field today, in plain Urdu with large icons.
 
 ## Why
@@ -37,7 +39,7 @@ flutter run
 
 If `lib/firebase_options.dart` is missing, run `flutterfire configure` to create it.
 
-Run the tests with `flutter test`.
+To contribute, read [CONTRIBUTING.md](./CONTRIBUTING.md). `just prepush` runs every check.
 
 ## Documents
 

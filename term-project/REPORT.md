@@ -17,7 +17,8 @@ Last updated: 20 December 2026.
 | Camera, photos up to 500 KB on the phone | Done |
 | Reminders and phone dialler | Done |
 | Firebase sign-in, Firestore sync, account linking | Done, Google only. Security rules are published. Still to be checked on a phone |
-| CI, signed release, screenshots, demo GIF | Planned |
+| CI for pull requests, release workflow, local checks | Written and tested locally, not run on GitHub yet |
+| First signed release, screenshots, demo GIF | Planned |
 
 ## 2. Requirements
 
@@ -319,7 +320,9 @@ The thin classes that call the GPS, camera, notification, dialler, Firebase and 
 
 **Accessibility:** the camera shutter was a plain shape with no label, so a screen reader could not announce it. It is now a labelled button. Icon buttons have Urdu tooltips.
 
-**CI and release:** planned.
+**CI:** every pull request to `main` runs three jobs: code quality, tests with at least 60% coverage, and an Android build. The job `CI passed` sums them up. `just prepush` runs the same script (`scripts/check.py`) on a developer's computer, so the two cannot disagree.
+
+**Release:** a new version in `.github/release.toml` on `main` builds the signed app, creates the tag and publishes the release page. The signing key exists only as GitHub secrets and with the owner. The build stops if the app is signed with any other key. See [CONTRIBUTING.md](./CONTRIBUTING.md#releases).
 
 ## 9. What went wrong and what we learned
 
@@ -333,7 +336,7 @@ The thin classes that call the GPS, camera, notification, dialler, Firebase and 
 
 1. Check sign-in, sync and Google linking on a phone
 2. Integration test, demo of offline mode, screenshots of each state
-3. GitHub Actions for code quality and tests, signed release, milestone tags
+3. First pull request with green CI, branch rules, first signed release, milestone tags
 4. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
 
 ## 11. Developer notes
