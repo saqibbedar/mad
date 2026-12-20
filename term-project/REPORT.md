@@ -1,0 +1,251 @@
+# Crop and Weather Advisor: Project Report
+
+CS 442, Mobile Application Development, Fall 2026. Saqib Bedar, Muqadas Sabir, Fatima Anam.
+
+Last updated: 20 December 2026.
+
+## 1. Status
+
+| Part | State |
+| :--- | :--- |
+| 13 screens and navigation (Lab 1) | Done |
+| Events and responsive layout (Lab 2) | Done |
+| Local database: crops, problems, farm location, settings (Lab 3) | Done |
+| Urdu right-to-left layout | Done |
+| Weather, forecast and advice from Open-Meteo | Next. Home and Forecast show sample weather |
+| GPS | Planned. The button saves fixed coordinates |
+| Camera, photo storage | Planned. The shutter opens the tag screen without a photo |
+| Reminders, phone dialler | Planned. The reminder switch is saved but schedules nothing |
+| Firebase sign-in, Firestore sync, account linking | Planned. The buttons say "not connected yet" |
+| CI, signed release, screenshots, demo GIF | Planned |
+
+## 2. Requirements
+
+**Problem:** farmers with weak mobile data and low literacy cannot easily turn a weather forecast into a decision for their field.
+
+**User:** a small-scale farmer in Khyber Pakhtunkhwa with an entry-level Android phone.
+
+**Pitch:** open the app and see, in one short Urdu sentence, whether to irrigate or spray today, even without internet.
+
+**Chosen not to build:** pesticide and dosage advice. Wrong advice could harm people and crops, so the app gives field hygiene tips only and points to an agriculture officer (SRS FR-6.1, FR-6.2).
+
+**Competitors:** to be added by the team.
+
+The full requirements are in the [SRS](./docs/software_requirements_specification_crop_and_weather_advisor.md).
+
+## 3. Design and navigation
+
+The design follows the [wireframes](./docs/Crop_and_Weather_Advisor_Wireframes.pdf).
+
+| # | Screen | Route | Purpose |
+| :--- | :--- | :--- | :--- |
+| 1 | Splash | `/splash` | Opens Home or the first-run location screen |
+| 2 | Farm Location | `/location` | Saves the farm by GPS or district |
+| 3 | District Picker | `/districts` | Offline list of districts |
+| 4 | Home / Today | `/` | Today's weather and advice |
+| 5 | 7-Day Forecast | `/forecast` | The week ahead |
+| 6 | My Crops | `/crops` | Active crops and their stage |
+| 7 | Add Crop | `/crops/add` | Crop and sowing date |
+| 8 | Crop Detail | `/crops/:id` | Stage, upcoming tasks, edit, delete |
+| 9 | Camera Capture | `/camera` | Photo of the problem |
+| 10 | Tag Problem | `/problems/tag` | Category, crop and note |
+| 11 | Problem Log | `/problems` | All problems, with search |
+| 12 | Problem Detail | `/problems/:id` | One problem and its weather |
+| 13 | Settings | `/settings` | Account, farm, sync, reminders, theme |
+
+```mermaid
+flowchart LR
+  S[Splash] -->|no farm saved| L[Farm Location]
+  S -->|farm saved| H[Home]
+  L --> D[District Picker]
+  L --> H
+  D --> H
+  H --> F[7-Day Forecast]
+  H --> D
+  H <--> C[My Crops]
+  H <--> P[Problem Log]
+  C --> AC[Add Crop]
+  C --> CD[Crop Detail]
+  H --> CAM[Camera]
+  CAM --> T[Tag Problem] --> P
+  P --> PD[Problem Detail]
+  H & C & P --> SET[Settings] --> L
+```
+
+**Route guard:** a GoRouter `redirect` sends anyone without a saved farm back to Splash, which opens Farm Location. Only Splash, Farm Location and District Picker work before that. Once Firebase is added, the guard will also cover sign-in.
+
+**Changes from the wireframes**
+
+- Crop Detail has an "edit sowing date" button. The stage is calculated from that date, so correcting the date corrects everything.
+- Tag Problem asks which crop is affected when the farmer has more than one.
+- Dates use Urdu month names. Mixed English dates were shown in the wrong order in right-to-left text.
+
+## 4. Architecture
+
+The code follows Clean Architecture. `domain` is plain Dart and does not import Flutter, Drift or Firebase.
+
+```
+lib/
+├── main.dart
+├── app/            # Router, theme, spacing, dependency setup (get_it)
+├── domain/
+│   ├── entities/       # Crop, ProblemLog, UserProfile, ...
+│   ├── repositories/   # Contracts the rest of the app depends on
+│   └── usecases/       # WatchCrops, CalculateCropProgress
+├── data/
+│   ├── local/          # Drift tables, database, seed data
+│   └── repositories/   # Drift implementations of the contracts
+└── presentation/
+    ├── providers.dart  # Riverpod providers
+    ├── catalog.dart    # Urdu names, icons and colours for stored ids
+    ├── screens/        # One file per screen
+    └── widgets/        # Shared components
+```
+
+How the crop list reaches the screen, and how a new crop is saved:
+
+```mermaid
+flowchart LR
+  UI[MyCropsScreen] -->|watches| PR[cropsProvider]
+  PR --> UC[WatchCrops]
+  UC --> RC[CropsRepository]
+  RC --> DR[DriftCropsRepository]
+  DR --> DB[(SQLite)]
+  ADD[AddCropScreen] -->|add| RC
+  DB -.->|emits after every change| UI
+```
+
+Screens never call Drift. To change the data source, only the registration in `lib/app/di.dart` changes.
+
+**State management: Riverpod.**
+
+1. A `StreamProvider` gives loading, error and data states, so every list handles all three the same way.
+2. Database streams update the screens by themselves. No screen refreshes a list after a write.
+
+## 5. Data
+
+**Path:** Mixed. Drift (Path A) is the main source. Open-Meteo (Path C) and Firestore (Path B) come next.
+
+### Data map
+
+| Screen | Data | Source | Operations | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| Splash | Saved farm | Drift | Read | Done |
+| Farm Location | Coordinates | Drift, GPS | Read, Update | Drift done, GPS to do |
+| District Picker | Districts, chosen district | Drift | Read, Update | Done |
+| Home | Weather, advice | Open-Meteo, cached in Drift | Read | To do |
+| 7-Day Forecast | Daily weather | Same cache as Home | Read | To do |
+| My Crops | Crops, stage | Drift | Read, Delete, Undo | Done |
+| Add Crop | New crop | Drift | Add | Done |
+| Crop Detail | One crop, tasks | Drift | Read, Update, Delete | Done |
+| Camera | Photo | Phone storage | Add | To do |
+| Tag Problem | New problem | Drift | Add | Done, except photo and weather |
+| Problem Log | Problems | Drift | Read, Search, Delete, Undo | Done |
+| Problem Detail | One problem | Drift | Read, Delete | Done, except photo and dialler |
+| Settings | Farm, theme, reminders, sync counts | Drift, Firebase | Read, Update | Drift done, Firebase to do |
+
+### Tables
+
+| Table | Holds | Main columns |
+| :--- | :--- | :--- |
+| `user_profile` | The one user of this phone | `uid`, `lat`, `lng`, `regionId`, `isAnonymous`, `notificationsEnabled`, `darkModeEnabled` |
+| `regions` | Bundled districts | `id`, `urduName`, `englishName`, `lat`, `lng` |
+| `crops` | Sown crops | `id`, `cropType`, `sowingDate`, `deletedAt` |
+| `crop_lifecycle` | Days on which each stage starts and ends | `cropType`, `stage`, `startDay`, `endDay` |
+| `crop_milestones` | Care tasks per crop | `cropType`, `kind`, `day`, `repeatEveryDays` |
+| `problem_logs` | Logged problems | `id`, `category`, `cropId`, `cropType`, `note`, `photoPath`, `remoteUrl`, `weatherSnapshot`, `loggedAt`, `deletedAt` |
+| `weather_cache` | Last forecast per location (not used yet) | `lat`, `lng`, `payloadJson`, `lastUpdated` |
+
+`user_profile`, `crops` and `problem_logs` also have `updatedAt` and `syncStatus`.
+
+### Decisions
+
+- **The crop stage is never stored.** It is calculated from the sowing date, so it cannot become out of date.
+- **Ids are UUIDs made on the phone.** Records can be created offline and keep the same id in Firestore.
+- **Deleting sets `deletedAt`.** This makes Undo simple and lets a delete made offline reach the cloud later.
+- **Every change sets `syncStatus` back to pending,** so the sync step knows what to upload.
+- **Photos will stay on the phone.** Firebase Storage is not part of the free plan. Photos will not be restored on a new phone.
+
+The stage and task days in `lib/data/local/seed_data.dart` are approximate. They need to be checked with an agriculture officer before release.
+
+### Loading, empty and error states
+
+| State | What the user sees |
+| :--- | :--- |
+| Loading | A progress indicator |
+| Empty | An icon and what to do next |
+| Read failed | A message and a Retry button |
+| Write failed | "Could not save", and the form stays open |
+
+## 6. Events
+
+| Screen | What the user does | What the app does |
+| :--- | :--- | :--- |
+| Splash | Opens the app | Goes to Home, or to Farm Location on first run |
+| Farm Location | Taps the GPS button | Saves the location, then goes to Home (or back to Settings) |
+| Farm Location | Taps "pick district" | Opens District Picker |
+| District Picker | Types in the search box | Filters the list |
+| District Picker | Selects a district and confirms | Saves it and returns |
+| Home | Taps refresh | Shows loading, then the weather |
+| Home | Taps the place name, gear or 7-day button | Opens District Picker, Settings or Forecast |
+| My Crops | Taps + or a card | Opens Add Crop or that crop |
+| My Crops | Swipes a card | Deletes it and offers Undo |
+| Add Crop | Saves without a crop | Shows an error and stays |
+| Add Crop | Saves with a crop and date | Stores it, shows "Saved", goes back |
+| Crop Detail | Changes the sowing date | Recalculates the stage and tasks |
+| Crop Detail | Taps delete and confirms | Deletes the crop and goes back |
+| Camera | Taps the shutter | Opens Tag Problem |
+| Tag Problem | Saves without a category | Shows an error and stays |
+| Tag Problem | Saves with a category | Stores it and opens Problem Log |
+| Problem Log | Types in the search box | Filters by category, crop or note |
+| Problem Log | Taps or swipes a card | Opens it, or deletes it with Undo |
+| Problem Detail | Taps delete and confirms | Deletes the problem and goes back |
+| Problem Detail | Taps contact | Shows the helpline number |
+| Settings | Taps phone or Google | Checks the input, then says it is not connected yet |
+| Settings | Taps "sync now" | Says it is not connected yet |
+| Settings | Changes a switch | Saves it; the dark theme applies at once |
+
+## 7. Layout
+
+- Content is at most 600px wide on forms and 960px on lists. Lists use one column on phones, two above 600px and three above 900px.
+- Spacing comes from three sizes: 8, 16 and 24. Text uses the theme styles.
+- Every screen after Splash is tested for overflow at 360, 600 and 1000px, and at 360px with text enlarged to 130%.
+
+## 8. Quality
+
+`flutter test` runs 78 tests. Line coverage is 86.7%, not counting generated code (20 December 2026).
+
+| Tests | Count | What they cover |
+| :--- | ---: | :--- |
+| Unit: crop stage and tasks | 5 | Stage boundaries, due tasks, dates in the future |
+| Unit: repositories | 10 | Add, edit, delete, undo, sync flags, data after reopening the database |
+| Widget: user flows | 15 | First run, route guard, add, delete, failures with Retry, settings |
+| Widget: layout | 48 | 12 screens in 4 sizes |
+| Integration | 0 | Planned |
+
+**Accessibility:** the camera shutter was a plain shape with no label, so a screen reader could not announce it. It is now a labelled button. Icon buttons have Urdu tooltips.
+
+**CI and release:** planned.
+
+## 9. What went wrong and what we learned
+
+**The red screen in Settings.** Tapping Cancel in the phone or Google dialog crashed the app with `_dependents.isEmpty`. The code disposed the text controller as soon as `showDialog` returned, but the dialog was still on screen playing its closing animation. The fix was to make the dialog a widget that owns its controller, so Flutter disposes it at the right time. A test now covers it.
+
+**Urdu needs more height than English.** The Home tiles had a fixed height and fitted English text. They overflowed as soon as the app used Urdu typography. Fixed heights now scale with the text size.
+
+## 10. To do
+
+1. Open-Meteo: forecast, 3-hour cache, advice rules, weather copied into each problem
+2. GPS, camera with photos under 500 KB, reminders, phone dialler
+3. Firebase: sign-in, Firestore sync, security rules, account linking
+4. Integration test, demo of offline mode, screenshots of each state
+5. GitHub Actions for code quality and tests, signed release, milestone tags
+6. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
+
+## 11. Developer notes
+
+After changing a table in `lib/data/local/tables.dart`, raise `schemaVersion`, add a migration and run:
+
+```bash
+dart run build_runner build
+```
