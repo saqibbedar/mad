@@ -139,7 +139,7 @@ void main() {
 
   testWidgets('the forecast screen lists seven days', (tester) async {
     await start(tester, online());
-    await tapText(tester, 'سات دن کا موسم · 7-day forecast');
+    await tapText(tester, 'سات دن کا موسم · Weekly forecast');
     tester.view.physicalSize = const Size(360, 1600); // All days at once.
     await tester.pumpAndSettle();
     expect(find.text('آج'), findsOneWidget);

@@ -109,7 +109,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               OutlinedButton.icon(
                 onPressed: () => context.push('/forecast'),
                 icon: const Icon(Icons.calendar_view_week_outlined),
-                label: const Text('سات دن کا موسم · 7-day forecast'),
+                label: const Text('سات دن کا موسم · Weekly forecast'),
               ),
               const SizedBox(height: Gap.m),
               const AdvisorDisclaimer(),

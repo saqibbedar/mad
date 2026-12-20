@@ -51,7 +51,7 @@ The design follows the [wireframes](./docs/Crop_and_Weather_Advisor_Wireframes.p
 | :--- | :--- | :--- | :--- |
 | 1 | Splash | `/splash` | Opens Home or the first-run location screen |
 | 2 | Farm Location | `/location` | Saves the farm by GPS or district |
-| 3 | District Picker | `/districts` | Offline list of 353 places in all provinces, with search and province filter |
+| 3 | District Picker | `/districts` | Offline list of 353 places in all provinces, with search, province filter and GPS |
 | 4 | Home / Today | `/` | Today's weather and advice |
 | 5 | 7-Day Forecast | `/forecast` | The week ahead |
 | 6 | My Crops | `/crops` | Active crops and their stage |
@@ -88,7 +88,7 @@ flowchart LR
 
 | Screen | Wireframe | Final app | Why |
 | :--- | :--- | :--- | :--- |
-| District Picker | One short list of districts with search | 353 places in every province, with search and a province filter | The app is for all of Pakistan, and a long list needs a filter |
+| District Picker | One short list of districts with search | 353 places in every province, with search, a province filter and a GPS button. Opens at the saved place | The app is for all of Pakistan. After the first run, this list is where a farmer changes the farm |
 | Settings | Secure the account by phone number or Google | Google only, with the account's photo, and a button that deletes the account | SMS codes need a paid Firebase plan. Farmers must be able to remove their data |
 | Farm Location | Shows latitude and longitude | Shows the name of the nearest town above the coordinates | Farmers know the name of a town, not coordinates |
 | Add Crop | "Other" is only a label | "Other" has a field for the crop's name | Two crops called "Other" cannot be told apart |
@@ -280,11 +280,14 @@ Each permission is requested only when its feature is first used. The app remove
 | Farm Location | Taps the GPS button | Finds and saves the location, shows the name of the nearest town, then goes to Home (or back to Settings) |
 | Farm Location | Refuses permission, or GPS fails | Says why and opens District Picker |
 | Farm Location | Taps "pick district" | Opens District Picker |
-| District Picker | Types in the search box or taps a province | Filters the list |
+| District Picker | Opens it with a farm saved | Shows that province, with the saved place first |
+| District Picker | Taps the GPS card | Saves the location and returns. Without permission, says why and stays |
+| District Picker | Taps a province | Shows only its places |
+| District Picker | Types in the search box | Searches all of Pakistan, or only the province that was tapped |
 | District Picker | Selects a district and confirms | Saves it and returns |
 | Home | Taps refresh | Fetches new weather, or says it is up to date or offline |
 | Home | Returns to the app | Refreshes weather older than 3 hours |
-| Home | Taps the place name, gear or 7-day button | Opens District Picker, Settings or Forecast |
+| Home | Taps the place name, gear or weekly forecast button | Opens District Picker, Settings or Forecast |
 | My Crops | Taps + or a card | Opens Add Crop or that crop |
 | My Crops | Swipes a card | Deletes it and offers Undo |
 | Add Crop | Chooses "Other" | Shows a field for the crop's name, which can be left empty |
@@ -315,7 +318,7 @@ Each permission is requested only when its feature is first used. The app remove
 
 ## 8. Quality
 
-`flutter test` runs 160 tests. Line coverage is 88.0%, not counting generated code (20 December 2026).
+`flutter test` runs 166 tests. Line coverage is 88.2%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
@@ -331,7 +334,7 @@ Each permission is requested only when its feature is first used. The app remove
 | Widget: user flows | 16 | First run, route guard, add, name, delete, range of the calendar, failures with Retry, settings |
 | Widget: account and sync | 13 | Google linking, photo and initials, existing accounts, deleting the account, automatic and manual sync |
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
-| Widget: hardware | 17 | GPS, camera, reminders and dialler, with permission and without, using fakes |
+| Widget: hardware | 23 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |
 | Integration | 0 | Open |
 

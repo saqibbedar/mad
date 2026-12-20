@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crop_and_weather_advisor/app/di.dart';
@@ -96,8 +97,12 @@ class FakeLocation implements LocationService {
   LocationFailureReason? failure;
   final opened = <LocationFailureReason>[];
 
+  /// When set, the answer comes only once this completes.
+  Completer<void>? searching;
+
   @override
   Future<({double lat, double lng})> current() async {
+    await searching?.future;
     if (failure case final reason?) throw LocationFailure(reason);
     return (lat: 33.5, lng: 71.25);
   }

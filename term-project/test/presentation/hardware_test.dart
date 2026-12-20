@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:crop_and_weather_advisor/domain/services/location_service.dart';
 import 'package:crop_and_weather_advisor/presentation/camera/field_camera.dart';
 import 'package:crop_and_weather_advisor/presentation/screens/camera_capture_screen.dart';
 import 'package:crop_and_weather_advisor/presentation/screens/district_picker_screen.dart';
 import 'package:crop_and_weather_advisor/presentation/screens/home_screen.dart';
 import 'package:crop_and_weather_advisor/presentation/screens/tag_problem_screen.dart';
+import 'package:crop_and_weather_advisor/presentation/widgets/app_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,6 +55,113 @@ void main() {
       await pickPlace(tester, 'سکھر');
       await tapText(tester, 'تصدیق کریں');
       expect(find.text('سکھر'), findsOneWidget);
+    });
+
+    const useGps = 'جی پی ایس سے مقام لیں';
+
+    bool provinceIsSelected(WidgetTester tester, String name) => tester
+        .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, name))
+        .selected;
+
+    testWidgets('the list opens at the saved province and place', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => profile.saveGpsLocation(lat: 35.92, lng: 74.31),
+      );
+      await pumpApp(tester);
+      await tapText(tester, 'گلگت');
+      expect(provinceIsSelected(tester, 'گلگت بلتستان'), isTrue);
+      // The last chip was brought on screen.
+      final chip = find.widgetWithText(ChoiceChip, 'گلگت بلتستان');
+      expect(
+        tester.getRect(chip).overlaps(const Rect.fromLTWH(0, 0, 360, 800)),
+        isTrue,
+      );
+      // The first place, below the GPS card.
+      final first = tester
+          .widgetList<AppCard>(find.byType(AppCard))
+          .elementAt(1);
+      expect(first.title, 'گلگت');
+      expect((first.trailing! as Icon).icon, Icons.check_circle);
+    });
+
+    testWidgets('a search covers all provinces until one is tapped', (
+      tester,
+    ) async {
+      await tester.runAsync(saveFarm); // Swabi, Khyber Pakhtunkhwa
+      await pumpApp(tester);
+      await tapText(tester, 'صوابی');
+      expect(provinceIsSelected(tester, 'خیبر پختونخوا'), isTrue);
+      await tester.enterText(find.byType(TextField), 'sukkur');
+      await tester.pumpAndSettle();
+      expect(find.text('سکھر'), findsOneWidget);
+
+      final punjab = find.widgetWithText(ChoiceChip, 'پنجاب');
+      await tester.ensureVisible(punjab);
+      await tester.tap(punjab);
+      await tester.enterText(find.byType(TextField), 'sukku');
+      await tester.pumpAndSettle();
+      expect(find.text('سکھر'), findsNothing);
+    });
+
+    testWidgets('the farm can be moved by GPS from the list', (tester) async {
+      await tester.runAsync(saveFarm);
+      await pumpApp(tester);
+      await tapText(tester, 'صوابی');
+      await tapText(tester, useGps);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('مقام محفوظ ہو گیا: لاچی'), findsOneWidget);
+      final saved = await tester.runAsync(profile.get);
+      expect((saved!.lat, saved.lng), (33.5, 71.25));
+    });
+
+    testWidgets('the farm can be moved by GPS from Settings', (tester) async {
+      await tester.runAsync(saveFarm);
+      final router = await pumpApp(tester);
+      unawaited(router.push('/settings'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'تبدیل کریں');
+      await tapText(tester, 'میرا کھیت یہیں ہے');
+      expect(find.text('کھیت کا مقام'), findsOneWidget);
+      expect(find.text('لاچی'), findsOneWidget);
+    });
+
+    testWidgets('a refusal in the list keeps the farm and can be retried', (
+      tester,
+    ) async {
+      await tester.runAsync(saveFarm);
+      location.failure = LocationFailureReason.denied;
+      await pumpApp(tester);
+      await tapText(tester, 'صوابی');
+      await tapText(tester, useGps);
+      expect(find.byType(DistrictPickerScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect((await tester.runAsync(profile.get))!.region!.id, 'swabi');
+
+      location.failure = null;
+      await tapText(tester, useGps);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('لاچی'), findsOneWidget);
+    });
+
+    testWidgets('leaving while the phone searches does not move the farm', (
+      tester,
+    ) async {
+      await tester.runAsync(saveFarm);
+      location.searching = Completer();
+      await pumpApp(tester);
+      await tapText(tester, 'صوابی');
+      await tester.tap(find.text(useGps));
+      await tester.pump();
+      expect(find.text('مقام تلاش ہو رہا ہے…'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      location.searching!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect((await tester.runAsync(profile.get))!.region!.id, 'swabi');
     });
 
     for (final reason in LocationFailureReason.values) {

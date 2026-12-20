@@ -3,13 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/spacing.dart';
-import '../../domain/services/location_service.dart';
 import '../catalog.dart';
 import '../providers.dart';
+import '../widgets/gps_farm.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
-import '../widgets/write_feedback.dart';
 
 class FarmLocationScreen extends ConsumerStatefulWidget {
   const FarmLocationScreen({super.key});
@@ -18,77 +17,16 @@ class FarmLocationScreen extends ConsumerStatefulWidget {
   ConsumerState<FarmLocationScreen> createState() => _FarmLocationScreenState();
 }
 
-class _FarmLocationScreenState extends ConsumerState<FarmLocationScreen> {
-  bool _locating = false;
-
+class _FarmLocationScreenState extends ConsumerState<FarmLocationScreen>
+    with GpsFarm {
   // First run continues to Home. Opened from Settings, it returns there.
   void _finish() => context.canPop() ? context.pop() : context.go('/');
 
   Future<void> _useGps() async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _locating = true);
-    LocationFailureReason? failure;
-    var saved = false;
-    try {
-      final here = await ref.read(locationServiceProvider).current();
-      saved = await tryWrite(
-        messenger,
-        () => ref
-            .read(profileRepositoryProvider)
-            .saveGpsLocation(lat: here.lat, lng: here.lng),
-      );
-    } on LocationFailure catch (e) {
-      failure = e.reason;
-    } on Exception catch (e) {
-      debugPrint('GPS failed: $e');
-      failure = LocationFailureReason.notFound;
-    }
+    final saved = await saveGpsFarm();
     if (!mounted) return;
-    setState(() => _locating = false);
-    if (saved) {
-      final farm = await ref.read(profileRepositoryProvider).get();
-      if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('مقام محفوظ ہو گیا: ${farm.placeName}')),
-        );
-      return _finish();
-    }
-    if (failure != null) {
-      _explain(messenger, failure);
-      await _pickDistrict(); // There is always a way on without GPS.
-    }
-  }
-
-  void _explain(
-    ScaffoldMessengerState messenger,
-    LocationFailureReason reason,
-  ) {
-    final location = ref.read(locationServiceProvider);
-    final canFix =
-        reason == LocationFailureReason.gpsOff ||
-        reason == LocationFailureReason.deniedForever;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          persist: false,
-          content: Text(switch (reason) {
-            LocationFailureReason.gpsOff => 'جی پی ایس بند ہے، ضلع منتخب کریں',
-            LocationFailureReason.notFound => 'مقام نہیں ملا، ضلع منتخب کریں',
-            LocationFailureReason.denied ||
-            LocationFailureReason.deniedForever =>
-              'مقام کی اجازت نہیں ملی، ضلع منتخب کریں',
-          }),
-          action: canFix
-              ? SnackBarAction(
-                  label: 'ترتیبات',
-                  onPressed: () => location.openSettings(reason),
-                )
-              : null,
-        ),
-      );
+    if (saved) return _finish();
+    await _pickDistrict(); // There is always a way on without GPS.
   }
 
   Future<void> _pickDistrict() async {
@@ -122,9 +60,9 @@ class _FarmLocationScreenState extends ConsumerState<FarmLocationScreen> {
             ),
             const SizedBox(height: Gap.l),
             PrimaryButton(
-              label: _locating ? 'مقام تلاش ہو رہا ہے…' : 'میرا کھیت یہیں ہے',
+              label: locating ? 'مقام تلاش ہو رہا ہے…' : 'میرا کھیت یہیں ہے',
               icon: Icons.my_location,
-              onPressed: _locating ? null : _useGps,
+              onPressed: locating ? null : _useGps,
             ),
             const SizedBox(height: Gap.s),
             Text(
@@ -145,7 +83,7 @@ class _FarmLocationScreenState extends ConsumerState<FarmLocationScreen> {
             ),
             const SizedBox(height: Gap.m),
             OutlinedButton.icon(
-              onPressed: _locating ? null : _pickDistrict,
+              onPressed: locating ? null : _pickDistrict,
               icon: const Icon(Icons.list_alt),
               label: const Text('ضلع منتخب کریں · Pick district'),
             ),

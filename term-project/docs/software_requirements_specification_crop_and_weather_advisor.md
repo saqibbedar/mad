@@ -2,7 +2,7 @@
 
 ## Project: Crop and Weather Advisor (Mobile Application)
 
-**Team Members:** Fatima Anam, Muqaddas Sabir, Saqib Bedar
+**Team Members:** Fatima Anam, Muqadas Sabir, Saqib Bedar
 
 ---
 
@@ -33,7 +33,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 ### 2.2 Farm Location Management (GPS Hardware & Fallback)
 
 * **FR-2.1 (M) – One-Tap GPS Farm Pinning:** The system shall access the device's **GPS sensor** (`geolocator`) to capture the farm's latitude and longitude coordinates with a single tap. The farm shall be shown by the name of the nearest bundled town, found without internet. *(Changed, C-11)*
-* **FR-2.2 (M) – Manual District/Tehsil Fallback:** If GPS permission is denied or satellite lock fails, the system shall allow the farmer to pick their district/tehsil from a pre-bundled offline list of agricultural regions with preset coordinates, covering all provinces of Pakistan, Islamabad, Azad Kashmir and Gilgit-Baltistan. A failed GPS attempt shall explain the reason and open this list. *(Changed, C-2, C-11)*
+* **FR-2.2 (M) – Manual District/Tehsil Fallback:** If GPS permission is denied or satellite lock fails, the system shall allow the farmer to pick their district/tehsil from a pre-bundled offline list of agricultural regions with preset coordinates, covering all provinces of Pakistan, Islamabad, Azad Kashmir and Gilgit-Baltistan. A failed GPS attempt shall explain the reason and open this list. The list shall open at the saved place and shall also offer GPS. *(Changed, C-2, C-11, C-16)*
 * **FR-2.3 (M) – Persistent Location Sync:** The system shall cache the selected farm coordinates locally in SQLite and sync them to `/users/{userId}` in Cloud Firestore.
 
 ### 2.3 Weather Forecast & Plain-Language Farming Advice (Open-Meteo API)
@@ -138,3 +138,4 @@ Changes made during implementation. The requirement text above already includes 
 | C-13 | FR-1.4 | Account deletion added | Farmers must be able to remove their data; Google Play requires it |
 | C-14 | FR-4.1 | A crop of type "Other" can be named | Farmers grow more than five crops, and several crops called "Other" cannot be told apart |
 | C-15 | FR-4.1 | Sowing date limited to the past year | The longest crop takes 365 days, so an older date is a mistake |
+| C-16 | FR-2.2 | The district list offers GPS and opens at the saved place | After the first run there was no visible way to use GPS again |
