@@ -26,13 +26,13 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 ### 2.1 Low-Literacy Onboarding & Authentication (Firebase Auth)
 
 * **FR-1.1 (M) – Zero-Friction Guest Launch:** The system shall automatically sign users in via **Firebase Anonymous Authentication** on first launch so farmers can use the app immediately without typing emails or passwords.
-* **FR-1.2 (S) – Optional Account Linking:** The system shall allow users to link their anonymous profile to a permanent account via Phone Number (OTP) or Google Sign-In so their crop calendar and photo logs can be restored across devices.
+* **FR-1.2 (S) – Optional Account Linking:** The system shall allow users to link their anonymous profile to a permanent account via Phone Number (OTP) or Google Sign-In so their crop calendar and photo logs can be restored across devices. Before anything is submitted, a mobile number shall be a Pakistani mobile number of exactly 11 digits starting with `03`, and an email address shall be valid. *(Changed, C-1)*
 * **FR-1.3 (M) – Visual-First Urdu Interface:** The system shall render all navigation labels, weather alerts, and action buttons using large, recognizable icons paired with concise Urdu text (`2` to `5` words per label) in an RTL layout.
 
 ### 2.2 Farm Location Management (GPS Hardware & Fallback)
 
 * **FR-2.1 (M) – One-Tap GPS Farm Pinning:** The system shall access the device's **GPS sensor** (`geolocator`) to capture the farm's latitude and longitude coordinates with a single tap.
-* **FR-2.2 (M) – Manual District/Tehsil Fallback:** If GPS permission is denied or satellite lock fails, the system shall allow the farmer to pick their district/tehsil from a pre-bundled offline list of agricultural regions with preset coordinates.
+* **FR-2.2 (M) – Manual District/Tehsil Fallback:** If GPS permission is denied or satellite lock fails, the system shall allow the farmer to pick their district/tehsil from a pre-bundled offline list of agricultural regions with preset coordinates. A failed GPS attempt shall explain the reason and open this list. *(Changed, C-2)*
 * **FR-2.3 (M) – Persistent Location Sync:** The system shall cache the selected farm coordinates locally in SQLite and sync them to `/users/{userId}` in Cloud Firestore.
 
 ### 2.3 Weather Forecast & Plain-Language Farming Advice (Open-Meteo API)
@@ -41,21 +41,22 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 * **FR-3.2 (M) – Rule-Based Urdu Farming Advice:** The system shall translate raw Open-Meteo metrics into simple, color-coded Urdu advisory cards using deterministic agronomic rules, such as:
   * High rain probability ($\ge 60\%$): *"آج بارش کا امکان ہے، آبپاشی روک دیں"* (Rain expected today; delay irrigation).
   * High wind speed ($\ge 20\text{ km/h}$): *"تیز ہوا چلے گی، سپرے نہ کریں"* (Strong winds; avoid spraying).
-  * Extreme heat ($\ge 40^\circ\text{C}$): *"شدید گرمی ہے، فصل کو پانی دیں"* (Extreme heat; irrigate crops).
+  * Extreme heat ($\ge 40^\circ\text{C}$): *"شدید گرمی ہے، فصل کو پانی دیں"* (Extreme heat; irrigate crops). This rule shall not apply on a day with high rain probability, so the app never gives opposite irrigation advice. *(Changed, C-3)*
+  * None of the above: a neutral card saying there is no particular weather risk today. *(Added, C-3)*
 * **FR-3.3 (M) – 7-Day Visual Forecast:** The system shall display a 7-day daily weather outlook using large weather pictograms, temperature ranges, and rain drop indicators.
-* **FR-3.4 (M) – Offline Forecast Caching:** The system shall cache the most recent Open-Meteo API response locally with a `lastUpdated` timestamp so farmers can view weather data offline alongside a clear indicator showing when it was last refreshed.
+* **FR-3.4 (M) – Offline Forecast Caching:** The system shall cache the most recent Open-Meteo API response locally with a `lastUpdated` timestamp so farmers can view weather data offline alongside a clear indicator showing when it was last refreshed. Current temperature and humidity shall not be shown as current once they are more than 6 hours old; the day's forecast shall be shown instead. *(Changed, C-4)*
 
 ### 2.4 Crop Calendar & Growth Tracking
 
 * **FR-4.1 (M) – Visual Crop Selection:** The system shall allow farmers to add active crops (e.g., Wheat / گندم, Cotton / کپاس, Rice / چاول, Maize / مکئی, Sugarcane / گنا) by tapping a large crop icon and selecting an approximate sowing date.
-* **FR-4.2 (M) – Automated Growth Stage Calculation:** Based on the sowing date and a local crop-lifecycle reference table, the system shall calculate and display the crop's current stage (e.g., Sowing / بوائی, Growth / بڑھوتری, Flowering / پھول آنا, Harvest / کٹائی).
+* **FR-4.2 (M) – Automated Growth Stage Calculation:** Based on the sowing date and a local crop-lifecycle reference table, the system shall calculate and display the crop's current stage (e.g., Sowing / بوائی, Growth / بڑھوتری, Flowering / پھول آنا, Harvest / کٹائی). The stage shall never be stored or advanced by hand. The farmer shall be able to correct the sowing date, which recalculates everything. *(Changed, C-5)*
 * **FR-4.3 (M) – Non-Chemical Milestone Prompts:** The system shall display upcoming general care milestones (e.g., irrigation timing, weeding, field inspection, harvest preparation) using simple icons and short Urdu prompts.
-* **FR-4.4 (S) – Local Milestone Notifications:** The system shall schedule local device notifications (`flutter_local_notifications`) for upcoming irrigation or harvest milestones without needing internet access.
+* **FR-4.4 (S) – Local Milestone Notifications:** The system shall schedule local device notifications (`flutter_local_notifications`) for upcoming irrigation or harvest milestones without needing internet access. Reminders shall be sent at 7:00 in the morning of the due day. The weekly field inspection shall have no reminder. *(Changed, C-6)*
 
 ### 2.5 Crop Problem Photo Log (Camera Hardware & Cloud Backup)
 
 * **FR-5.1 (M) – Quick Camera Capture:** The system shall allow farmers to open the device's rear **Camera** within 1–2 taps from the Home screen or Problem Log screen to photograph affected leaves, stems, pests, or soil.
-* **FR-5.2 (M) – One-Tap Visual Problem Tagging:** After capturing a photo, the system shall prompt the farmer to select a problem category via large visual icons—such as Yellow Leaves (پتے پیلے ہونا), Insects/Pests (کیڑے مکوڑے), Wilting/Dryness (مرجھانا), Leaf Spots (دھبے), or Other (دیگر)—with an optional short voice/text note.
+* **FR-5.2 (M) – One-Tap Visual Problem Tagging:** After capturing a photo, the system shall prompt the farmer to select a problem category via large visual icons—such as Yellow Leaves (پتے پیلے ہونا), Insects/Pests (کیڑے مکوڑے), Wilting/Dryness (مرجھانا), Leaf Spots (دھبے), or Other (دیگر)—with an optional short voice/text note. When the farmer has more than one crop, the prompt shall also ask which crop is affected. Voice notes are postponed; the note is text only. *(Changed, C-7)*
 * **FR-5.3 (M) – Problem Log History List:** The system shall display all logged problems in a chronological card feed showing the photo thumbnail, crop icon, problem category, date logged, and cloud sync status icon.
 * **FR-5.4 (M) – Problem Detail & Recorded Context:** Tapping any logged entry shall open a detail view displaying the full photo, the weather conditions recorded on that date, general preventive field hygiene tips, and a prominent button/prompt to consult a local agriculture extension officer.
 
@@ -67,7 +68,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 ### 2.7 Offline-First Cloud Synchronization (Firebase)
 
 * **FR-7.1 (M) – Local Persistence & Sync Queue:** Every new crop entry or problem photo log shall save immediately to SQLite and local storage with a `syncStatus` flag (`PENDING` or `SYNCED`).
-* **FR-7.2 (M) – Background Firestore & Storage Sync:** When internet connectivity is detected (`connectivity_plus`), the system shall automatically upload compressed photos to **Firebase Storage** and sync structured crop/log documents to **Cloud Firestore** (`/users/{uid}/crops` and `/users/{uid}/problem_logs`).
+* **FR-7.2 (M) – Background Firestore & Storage Sync:** When internet connectivity is detected (`connectivity_plus`), the system shall automatically upload compressed photos to **Firebase Storage** and sync structured crop/log documents to **Cloud Firestore** (`/users/{uid}/crops` and `/users/{uid}/problem_logs`). Photos shall stay on the phone and shall not be uploaded, because Firebase Storage is not part of the free plan. Only crop and log records are synced. *(Changed, C-8)*
 
 ---
 
@@ -82,7 +83,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 ### 3.2 Offline Reliability & Data Efficiency
 
 * **NFR-2.1 – Zero-Connectivity Core Operation:** Viewing cached weather, managing the crop calendar, and capturing/saving crop problem photos shall operate with $100\%$ functionality offline.
-* **NFR-2.2 – Rural Bandwidth Optimization:** Captured problem photos shall be automatically compressed to $\le 500\text{ KB}$ JPEG files before queuing for Firebase Storage upload.
+* **NFR-2.2 – Rural Bandwidth Optimization:** Captured problem photos shall be automatically compressed to $\le 500\text{ KB}$ JPEG files before they are stored on the phone. *(Changed, C-8)*
 
 ### 3.3 Performance
 
@@ -92,8 +93,8 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 ### 3.4 Security, Privacy & API Compliance
 
 * **NFR-4.1 – Tenant Data Isolation:** Firebase Firestore and Storage Security Rules shall strictly enforce user-level isolation so authenticated users can only read and write data under `/users/{request.auth.uid}/**`.
-* **NFR-4.2 – Contextual Hardware Permissions:** `ACCESS_FINE_LOCATION` and `CAMERA` permissions shall be requested only when the user initiates farm pinning or photo logging, degrading gracefully to manual district selection or gallery/note entry if denied.
-* **NFR-4.3 – Open-Meteo Fair Use & Attribution:** Weather responses shall be cached locally for at least $3\text{ hours}$ per farm coordinate pair, and Open-Meteo attribution shall be displayed on the App Info/Help screen.
+* **NFR-4.2 – Contextual Hardware Permissions:** `ACCESS_FINE_LOCATION` and `CAMERA` permissions shall be requested only when the user initiates farm pinning or photo logging, degrading gracefully to manual district selection or gallery/note entry if denied. Without camera permission, the farmer shall be able to log the problem without a photo. A gallery picker is not offered, as in the wireframe. Notification permission shall be asked for when the first crop is saved. *(Changed, C-9)*
+* **NFR-4.3 – Open-Meteo Fair Use & Attribution:** Weather responses shall be cached locally for at least $3\text{ hours}$ per farm coordinate pair, and Open-Meteo attribution shall be displayed on the App Info/Help screen. The limit also applies when the user taps refresh. *(Clarified, C-10)*
 
 ---
 
@@ -112,3 +113,22 @@ To support UI wireframing and Flutter route planning, the functional requirement
 | **7** | **Problem Photo Log** | Displays a visual history of logged crop problems with sync status badges. | **Firebase Firestore & Storage** |
 | **8** | **Log Crop Problem** | Captures a crop photo via camera and tags the problem using large category icons. | **Hardware (Camera)**, **Firebase Storage** |
 | **9** | **Problem Detail & Guidance** | Shows the full photo, recorded weather, safe general tips, and expert referral notice. | **Firebase Firestore & Storage** |
+
+---
+
+## 5. Change Log
+
+Changes made during implementation. The requirement text above already includes them. Where the overview (section 1) or the screen table (section 4) still mentions Firebase Storage, C-8 applies. The final app has 13 screens, listed in the [project report](../REPORT.md#3-design-and-navigation).
+
+| ID | Requirement | Change | Reason |
+| :--- | :--- | :--- | :--- |
+| C-1 | FR-1.2 | Rules for mobile number and email | Wrong contact details would make the account impossible to recover |
+| C-2 | FR-2.2 | GPS failure opens the district list with a reason | The farmer is never stuck on the location screen |
+| C-3 | FR-3.2 | No heat advice when rain is likely; neutral card added | Both irrigation rules could apply on the same day and contradict each other |
+| C-4 | FR-3.4 | Current values hidden after 6 hours | An old temperature shown as current is misleading |
+| C-5 | FR-4.2 | Stage is only calculated; sowing date can be edited | A stored stage becomes wrong as days pass |
+| C-6 | FR-4.4 | Fixed time; no reminder for inspections | With several crops, weekly inspections would cause constant notifications |
+| C-7 | FR-5.2 | Crop choice added; voice note postponed | Logs were unclear with several crops; voice notes need a further permission and more storage |
+| C-8 | FR-7.2, NFR-2.2 | Photos are not uploaded | Firebase Storage needs a paid plan. Photos are therefore not restored on a new phone |
+| C-9 | NFR-4.2 | Logging without a photo; when to ask for notifications | Matches the wireframe, which has no gallery |
+| C-10 | NFR-4.3 | 3-hour limit includes manual refresh | Makes the rule unambiguous |

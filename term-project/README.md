@@ -10,14 +10,14 @@ Farmers in rural areas often have weak mobile data and little time to read long 
 
 - **Today's weather and advice:** for example, "rain is likely today, delay irrigation".
 - **7-day forecast** with large pictograms.
-- **Crop calendar:** pick a crop and a sowing date; the app works out the stage and the upcoming tasks.
+- **Crop calendar:** pick a crop and a sowing date; the app works out the stage, lists the upcoming tasks and reminds you on the day.
 - **Problem log:** record a field problem by photo and category, with the weather of that day.
 - **Urdu, right-to-left interface.**
 - **Works offline:** every screen reads from a database on the phone.
 
 The app never recommends chemicals, brands or doses. It refers farmers to their local agriculture officer.
 
-> **In development.** Live weather with an offline copy, the crop calendar, the problem log and settings work today. GPS, camera, reminders and cloud backup are being added. See the [status table](./REPORT.md#1-status).
+> **In development.** Everything that runs on the phone works today: weather with an offline copy, GPS, crop calendar with reminders, and the photo log. Sign-in and cloud backup are being added. See the [status table](./REPORT.md#1-status).
 
 ## Built with
 

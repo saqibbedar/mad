@@ -14,9 +14,9 @@ Last updated: 20 December 2026.
 | Urdu right-to-left layout | Done |
 | Weather, forecast and advice from Open-Meteo, with offline copy | Done |
 | Phone number and email validation | Done |
-| GPS | Next. The button saves fixed coordinates |
-| Camera, photo storage | Planned. The shutter opens the tag screen without a photo |
-| Reminders, phone dialler | Planned. The reminder switch is saved but schedules nothing |
+| GPS, with district list as fallback | Done |
+| Camera, photos up to 500 KB on the phone | Done |
+| Reminders and phone dialler | Done |
 | Firebase sign-in, Firestore sync, account linking | Planned. The buttons say "not connected yet" |
 | CI, signed release, screenshots, demo GIF | Planned |
 
@@ -32,7 +32,7 @@ Last updated: 20 December 2026.
 
 **Competitors:** to be added by the team.
 
-The full requirements are in the [SRS](./docs/software_requirements_specification_crop_and_weather_advisor.md).
+The full requirements are in the [SRS](./docs/software_requirements_specification_crop_and_weather_advisor.md). Section 5 there lists what we changed during implementation, and why.
 
 ## 3. Design and navigation
 
@@ -91,16 +91,20 @@ lib/
 ├── app/            # Router, theme, spacing, dependency setup (get_it)
 ├── domain/
 │   ├── entities/       # Crop, ProblemLog, Weather, UserProfile, ...
-│   ├── repositories/   # Contracts the rest of the app depends on
+│   ├── repositories/   # Contracts for stored and downloaded data
+│   ├── services/       # Contracts for GPS, photos, reminders, dialler
 │   ├── usecases/       # WatchCrops, GetFarmingAdvice, LogProblem, ...
 │   └── validation/     # Phone number and email rules
 ├── data/
+│   ├── device/         # GPS, photo files, notifications, dialler
 │   ├── local/          # Drift tables, database, seed data
 │   ├── remote/         # Open-Meteo client and Freezed models
 │   └── repositories/   # Implementations of the contracts
 └── presentation/
     ├── providers.dart  # Riverpod providers
     ├── weather_provider.dart  # Weather Notifier: saved first, then refresh
+    ├── reminders_provider.dart  # Keeps reminders in step with the crops
+    ├── camera/         # Rear camera behind a small interface
     ├── catalog.dart    # Urdu names, icons and colours for stored ids
     ├── screens/        # One file per screen
     └── widgets/        # Shared components
@@ -148,17 +152,17 @@ Screens never call Drift or HTTP. To change the data source, only the registrati
 | Screen | Data | Source | Operations | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | Splash | Saved farm | Drift | Read | Done |
-| Farm Location | Coordinates | Drift, GPS | Read, Update | Drift done, GPS to do |
+| Farm Location | Coordinates | Drift, GPS | Read, Update | Done |
 | District Picker | Districts, chosen district | Drift | Read, Update | Done |
 | Home | Weather, advice | Open-Meteo, cached in Drift | Read | Done |
 | 7-Day Forecast | Daily weather | Same cache as Home | Read | Done |
 | My Crops | Crops, stage | Drift | Read, Delete, Undo | Done |
 | Add Crop | New crop | Drift | Add | Done |
 | Crop Detail | One crop, tasks | Drift | Read, Update, Delete | Done |
-| Camera | Photo | Phone storage | Add | To do |
-| Tag Problem | New problem | Drift | Add | Done, except photo |
+| Camera | Photo | Rear camera | Add | Done |
+| Tag Problem | New problem and photo | Drift, phone storage | Add | Done |
 | Problem Log | Problems | Drift | Read, Search, Delete, Undo | Done |
-| Problem Detail | One problem | Drift | Read, Delete | Done, except photo and dialler |
+| Problem Detail | One problem and photo | Drift, phone storage | Read, Delete | Done |
 | Settings | Farm, theme, reminders, sync counts | Drift, Firebase | Read, Update | Drift done, Firebase to do |
 
 ### Tables
@@ -201,6 +205,17 @@ The stage and task days in `lib/data/local/seed_data.dart` are approximate. They
 
 The SRS asks for the first three rules. We added "rain is not likely" to the heat rule, so the app never says "irrigate" and "delay irrigation" on the same day.
 
+### Hardware
+
+| Feature | How it works | Without it |
+| :--- | :--- | :--- |
+| GPS | Asked for on the location button. Gives up after 20 seconds. Rounded to about 10 metres | Explains why and opens the district list |
+| Camera | Live rear camera without sound. Photos above 500 KB are made smaller in the background | The problem can be logged without a photo |
+| Notifications | Android shows a reminder at about 7:00 on the day of a task, offline and after a restart | Tasks are still listed in Crop Detail |
+| Dialler | Opens with the helpline number filled in. The user decides to call | The number is shown on screen |
+
+Each permission is requested only when its feature is first used. The app removes the microphone permission that the camera plugin would add.
+
 ### Input validation
 
 | Field | Rule |
@@ -224,7 +239,8 @@ Nothing is submitted until the value is valid.
 | Screen | What the user does | What the app does |
 | :--- | :--- | :--- |
 | Splash | Opens the app | Goes to Home, or to Farm Location on first run |
-| Farm Location | Taps the GPS button | Saves the location, then goes to Home (or back to Settings) |
+| Farm Location | Taps the GPS button | Finds and saves the location, then goes to Home (or back to Settings) |
+| Farm Location | Refuses permission, or GPS fails | Says why and opens District Picker |
 | Farm Location | Taps "pick district" | Opens District Picker |
 | District Picker | Types in the search box | Filters the list |
 | District Picker | Selects a district and confirms | Saves it and returns |
@@ -234,16 +250,17 @@ Nothing is submitted until the value is valid.
 | My Crops | Taps + or a card | Opens Add Crop or that crop |
 | My Crops | Swipes a card | Deletes it and offers Undo |
 | Add Crop | Saves without a crop | Shows an error and stays |
-| Add Crop | Saves with a crop and date | Stores it, shows "Saved", goes back |
+| Add Crop | Saves with a crop and date | Stores it, schedules reminders, shows "Saved", goes back |
 | Crop Detail | Changes the sowing date | Recalculates the stage and tasks |
 | Crop Detail | Taps delete and confirms | Deletes the crop and goes back |
-| Camera | Taps the shutter | Opens Tag Problem |
+| Camera | Taps the shutter | Takes a photo and opens Tag Problem |
+| Camera | Refuses permission | Offers to continue without a photo, or to open the phone's settings |
 | Tag Problem | Saves without a category | Shows an error and stays |
 | Tag Problem | Saves with a category | Stores it and opens Problem Log |
 | Problem Log | Types in the search box | Filters by category, crop or note |
 | Problem Log | Taps or swipes a card | Opens it, or deletes it with Undo |
 | Problem Detail | Taps delete and confirms | Deletes the problem and goes back |
-| Problem Detail | Taps contact | Shows the helpline number |
+| Problem Detail | Taps the helpline | Opens the dialler |
 | Settings | Enters a wrong phone number or email | Shows what is expected and stays |
 | Settings | Enters a correct one | Says it is not connected yet |
 | Settings | Taps "sync now" | Says it is not connected yet |
@@ -257,19 +274,25 @@ Nothing is submitted until the value is valid.
 
 ## 8. Quality
 
-`flutter test` runs 106 tests. Line coverage is 90.3%, not counting generated code (20 December 2026).
+`flutter test` runs 130 tests. Line coverage is 89.2%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
 | Unit: crop stage and tasks | 5 | Stage boundaries, due tasks, dates in the future |
 | Unit: advice rules | 3 | Each limit, and rules that apply together |
 | Unit: input validation | 4 | Accepted and refused phone numbers and emails |
+| Unit: reminders | 3 | Right day and hour, past tasks left out |
+| Unit: logging a problem | 3 | Photo handling when saving works and when it fails |
+| Unit: photo files | 3 | Size limit, rotation, deleting |
 | Unit: weather | 10 | Reading a real answer, bad answers, age, cache, timeout |
 | Unit: database repositories | 10 | Add, edit, delete, undo, sync flags, data after reopening the database |
 | Widget: user flows | 17 | First run, route guard, add, delete, failures with Retry, settings |
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
+| Widget: hardware | 15 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |
 | Integration | 0 | Planned |
+
+The thin classes that call the GPS, camera, notification and dialler plugins are not covered by these tests. They have to be checked on a real phone.
 
 **Accessibility:** the camera shutter was a plain shape with no label, so a screen reader could not announce it. It is now a labelled button. Icon buttons have Urdu tooltips.
 
@@ -283,11 +306,10 @@ Nothing is submitted until the value is valid.
 
 ## 10. To do
 
-1. GPS, camera with photos under 500 KB, reminders, phone dialler
-2. Firebase: sign-in, Firestore sync, security rules, account linking
-3. Integration test, demo of offline mode, screenshots of each state
-4. GitHub Actions for code quality and tests, signed release, milestone tags
-5. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
+1. Firebase: sign-in, Firestore sync, security rules, account linking
+2. Integration test, demo of offline mode, screenshots of each state
+3. GitHub Actions for code quality and tests, signed release, milestone tags
+4. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
 
 ## 11. Developer notes
 
