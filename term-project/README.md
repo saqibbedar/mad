@@ -17,9 +17,13 @@
 [![SQLite with Drift](https://img.shields.io/badge/SQLite-Drift-003B57?logo=sqlite&logoColor=white)](https://drift.simonbinder.eu)
 [![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-DD2C00?logo=firebase&logoColor=white)](https://firebase.google.com)
 
-[Install](#install) · [Features](#features) · [Run from source](#run-from-source) · [Report](./REPORT.md) · [Contribute](./CONTRIBUTING.md)
+[Install](#install) · [Screenshots](#screenshots) · [Features](#features) · [Run from source](#run-from-source) · [Report](./REPORT.md) · [Contribute](./CONTRIBUTING.md)
 
 </div>
+
+<p align="center">
+  <img src="./docs/screenshots/demo.gif" alt="Demo: today's weather, the weekly forecast, and adding a wheat crop" width="270">
+</p>
 
 ## Why
 
@@ -38,6 +42,16 @@ Farmers in rural areas often have weak mobile data and little time to read long 
 - **Works offline:** every screen reads from a database on the phone.
 
 The app never recommends chemicals, brands or doses. It refers farmers to their local agriculture officer.
+
+## Screenshots
+
+| Today's weather and advice | Weekly forecast | My crops | Stage and coming tasks |
+| :---: | :---: | :---: | :---: |
+| <img src="./docs/screenshots/home.png" alt="Home screen with weather and advice" width="190"> | <img src="./docs/screenshots/forecast.png" alt="Seven day forecast" width="190"> | <img src="./docs/screenshots/crops.png" alt="List of crops with their stage" width="190"> | <img src="./docs/screenshots/crop_detail.png" alt="Details of a wheat crop" width="190"> |
+
+| Log a problem | Problem log | Farm by GPS or district | Settings |
+| :---: | :---: | :---: | :---: |
+| <img src="./docs/screenshots/tag_problem.png" alt="Choosing the kind of problem and the crop" width="190"> | <img src="./docs/screenshots/problem_log.png" alt="List of logged problems" width="190"> | <img src="./docs/screenshots/places.png" alt="List of places with a GPS button" width="190"> | <img src="./docs/screenshots/settings.png" alt="Settings with account, sync and theme" width="190"> |
 
 ## Install
 

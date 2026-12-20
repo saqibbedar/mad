@@ -76,11 +76,14 @@ class _Details extends ConsumerWidget {
 
   static const _helpline = '0800-17000';
 
+  /// Marked as left-to-right. Inside Urdu text it would read 17000-0800.
+  static const _helplineLabel = '\u2066$_helpline\u2069';
+
   Future<void> _call(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     if (await ref.read(phoneDiallerProvider).open(_helpline)) return;
     messenger.showSnackBar(
-      const SnackBar(content: Text('زرعی ہیلپ لائن: $_helpline')),
+      const SnackBar(content: Text('زرعی ہیلپ لائن: $_helplineLabel')),
     );
   }
 
@@ -191,7 +194,7 @@ class _Details extends ConsumerWidget {
         OutlinedButton.icon(
           onPressed: () => _call(context, ref),
           icon: const Icon(Icons.phone_outlined),
-          label: const Text('زرعی ہیلپ لائن · $_helpline'),
+          label: const Text('زرعی ہیلپ لائن · $_helplineLabel'),
         ),
       ],
     );

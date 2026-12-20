@@ -19,7 +19,8 @@ Last updated: 20 December 2026.
 | Firebase sign-in, Firestore sync, account linking and deletion | Done, Google only |
 | CI for pull requests, release workflow, local checks | Done. Runs are on the [Actions page](https://github.com/saqibbedar/mad/actions) |
 | Signed releases | Published on the [Releases page](https://github.com/saqibbedar/mad/releases) |
-| Integration test, screenshots, demo GIF | Open |
+| Screenshots and demo GIF | Done, in the [README](./README.md#screenshots) |
+| Integration test | Open |
 
 ## 2. Requirements
 
@@ -352,15 +353,16 @@ The thin classes that call the GPS, camera, notification, dialler, Firebase and 
 
 **A default value that SQLite ignored.** The profile table has one row with id 1, set as a default. SQLite counts up such a key by itself and ignores the default, so the first sign-in added a second profile row. The sync tests found it before any user did. The id is now written explicitly.
 
+**A phone number that turned around.** In right-to-left text, the helpline 0800-17000 was shown as 17000-0800. No test failed, because the stored text was correct. We saw it only while taking screenshots on a phone. The number is now marked as left-to-right.
+
 **Urdu needs more height than English.** The Home tiles had a fixed height and fitted English text. They overflowed as soon as the app used Urdu typography. Fixed heights now scale with the text size.
 
 ## 10. Next steps
 
 1. An integration test on an emulator, from first run to a saved crop
-2. Screenshots and a demo GIF in the README
-3. A review of the stage and task days by an agriculture officer
-4. Voice notes for problems, which the SRS lists as postponed
-5. A sync that downloads only what changed
+2. A review of the stage and task days by an agriculture officer
+3. Voice notes for problems, which the SRS lists as postponed
+4. A sync that downloads only what changed
 
 ## 11. Developer notes
 

@@ -340,6 +340,8 @@ void main() {
         await tapText(tester, 'کیڑے مکوڑے');
         await tester.drag(find.byType(ListView).last, const Offset(0, -900));
         await tester.pumpAndSettle();
+        // Marked as left-to-right, or it reads 17000-0800.
+        expect(find.textContaining('\u20660800-17000\u2069'), findsOneWidget);
         await tester.tap(find.byIcon(Icons.phone_outlined));
         await tester.pumpAndSettle();
         expect(dialler.numbers, ['0800-17000']);
