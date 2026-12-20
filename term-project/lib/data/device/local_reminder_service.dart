@@ -16,7 +16,7 @@ class LocalReminderService implements ReminderService {
   final _plugin = FlutterLocalNotificationsPlugin();
   late final Future<void> _ready = _plugin.initialize(
     settings: const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('ic_notification'),
     ),
   );
   Future<void> _lastReplace = Future.value();

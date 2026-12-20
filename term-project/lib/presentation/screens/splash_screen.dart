@@ -51,14 +51,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   padding: const EdgeInsets.all(Gap.l),
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 56,
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        child: Icon(
-                          Icons.wb_sunny_outlined,
-                          size: 56,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
+                      Image.asset(
+                        'assets/logo.png',
+                        width: 112,
+                        excludeFromSemantics: true, // The name is below it.
                       ),
                       const SizedBox(height: Gap.l),
                       Text(

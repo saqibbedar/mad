@@ -342,6 +342,8 @@ Firebase settings are in `lib/firebase_options.dart`, which is not a secret. If 
 
 Publish changed rules with `firebase deploy --only firestore:rules`.
 
+The logo is drawn by `tool/make_logo.py`, which writes the launcher icon, notification icon, `assets/logo.png` and the Play Store icon in `docs/branding/`.
+
 After changing a table in `lib/data/local/tables.dart`, raise `schemaVersion` and add a migration. After changing a table or a Freezed model, run:
 
 ```bash
