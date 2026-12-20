@@ -25,6 +25,7 @@ class CloudSync extends Notifier<bool> {
   bool _online = false;
   Timer? _timer;
   Future<bool>? _running;
+  bool _paused = false;
 
   @override
   bool build() {
@@ -47,12 +48,26 @@ class CloudSync extends Notifier<bool> {
 
   void _schedule() {
     _timer?.cancel();
-    if (_online) _timer = Timer(_pause, syncNow);
+    if (_online && !_paused) _timer = Timer(_pause, syncNow);
   }
 
   /// False when something could not be copied. It stays in the queue.
-  Future<bool> syncNow() =>
-      _running ??= _sync().whenComplete(() => _running = null);
+  Future<bool> syncNow() async {
+    if (_paused) return false;
+    return _running ??= _sync().whenComplete(() => _running = null);
+  }
+
+  /// Runs [action] while nothing is being copied.
+  Future<void> pauseDuring(Future<void> Function() action) async {
+    _paused = true;
+    try {
+      await _running;
+      await action();
+    } finally {
+      _paused = false;
+      _schedule();
+    }
+  }
 
   Future<void> finishRunning() async => _running;
 

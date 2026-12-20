@@ -8,4 +8,7 @@ abstract class CloudStore {
   Future<Map<String, CloudData>> readAll(String path);
 
   Future<void> write(String path, CloudData data);
+
+  /// Does nothing when there is no such document.
+  Future<void> delete(String path);
 }

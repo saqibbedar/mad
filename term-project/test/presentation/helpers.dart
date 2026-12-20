@@ -143,6 +143,9 @@ class FakePhotos implements PhotoStore {
 
   @override
   Future<void> delete(String path) async => files.remove(path);
+
+  @override
+  Future<void> deleteAll() async => files.clear();
 }
 
 class FakeReminders implements ReminderService {

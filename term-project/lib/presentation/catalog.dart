@@ -118,6 +118,8 @@ extension AuthFailureLabel on AuthFailureReason {
     AuthFailureReason.tooManyAttempts =>
       'بہت زیادہ کوششیں ہوئیں، کچھ دیر بعد کوشش کریں',
     AuthFailureReason.alreadyUsed => 'یہ اکاؤنٹ پہلے سے موجود ہے',
+    AuthFailureReason.wrongAccount =>
+      'یہ وہ گوگل اکاؤنٹ نہیں جس سے ریکارڈ محفوظ ہے',
     AuthFailureReason.unavailable => 'یہ سہولت ابھی دستیاب نہیں',
   };
 }

@@ -34,6 +34,10 @@ class FirestoreCloudStore implements CloudStore {
   Future<void> write(String path, CloudData data) =>
       _store.doc(path).set(data).timeout(_timeLimit);
 
+  @override
+  Future<void> delete(String path) =>
+      _store.doc(path).delete().timeout(_timeLimit);
+
   CloudData _withDates(Map<String, dynamic> data) => {
     for (final MapEntry(:key, :value) in data.entries)
       key: value is Timestamp ? value.toDate() : value,

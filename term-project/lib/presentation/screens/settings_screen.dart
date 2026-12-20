@@ -9,6 +9,7 @@ import '../catalog.dart';
 import '../cloud_sync_provider.dart';
 import '../providers.dart';
 import '../reminders_provider.dart';
+import '../widgets/account_avatar.dart';
 import '../widgets/app_card.dart';
 import '../widgets/async_body.dart';
 import '../widgets/ltr_text.dart';
@@ -89,6 +90,85 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final auth = ref.read(authServiceProvider);
+    final sync = ref.read(cloudSyncProvider.notifier);
+    final delete = ref.read(deleteAccountProvider);
+    if (!await _askToDeleteAccount(context)) return;
+
+    String? failure;
+    try {
+      await auth.confirmOwner();
+      if (!context.mounted) return;
+      _showDeleting(context);
+      try {
+        await sync.pauseDuring(delete.call);
+      } finally {
+        if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      }
+    } on AuthFailure catch (e) {
+      if (e.reason == AuthFailureReason.cancelled) return;
+      failure = e.reason.urdu;
+    } catch (e) {
+      debugPrint('Could not delete the account: $e');
+      failure = 'اکاؤنٹ حذف نہیں ہو سکا، انٹرنیٹ چیک کر کے دوبارہ کوشش کریں';
+    }
+    if (failure != null) return _say(messenger, failure);
+    _say(messenger, 'اکاؤنٹ اور سارا ریکارڈ حذف ہو گیا');
+    router.go('/splash');
+  }
+
+  Future<bool> _askToDeleteAccount(BuildContext context) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          final colors = Theme.of(context).colorScheme;
+          return AlertDialog(
+            icon: Icon(Icons.warning_amber, color: colors.error),
+            title: const Text('اکاؤنٹ حذف کریں؟'),
+            content: const Text(
+              'آپ کی فصلیں، مسائل، تصاویر اور ترتیبات ہمیشہ کے لیے حذف ہو '
+              'جائیں گی۔ یہ واپس نہیں آ سکتیں۔',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('نہیں'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(88, 48),
+                  backgroundColor: colors.error,
+                  foregroundColor: colors.onError,
+                ),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('حذف کریں'),
+              ),
+            ],
+          );
+        },
+      ) ??
+      false;
+
+  void _showDeleting(BuildContext context) => showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(
+      canPop: false, // Stopping halfway would leave half of the records.
+      child: AlertDialog(
+        content: Row(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: Gap.m),
+            Expanded(child: Text('حذف ہو رہا ہے…')),
+          ],
+        ),
+      ),
+    ),
+  );
+
   void _say(ScaffoldMessengerState messenger, String message) => messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
@@ -137,7 +217,7 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         _AccountCard(
           isGuest: profile.isAnonymous,
-          contact: ref.read(authServiceProvider).current?.contact,
+          account: ref.read(authServiceProvider).current,
         ),
         const SizedBox(height: Gap.s),
         if (profile.isAnonymous) ...[
@@ -188,6 +268,16 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('ڈارک تھیم'),
           ),
         ),
+        const SizedBox(height: Gap.l),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: theme.colorScheme.error,
+            side: BorderSide(color: theme.colorScheme.error),
+          ),
+          onPressed: () => _deleteAccount(context, ref),
+          icon: const Icon(Icons.delete_forever_outlined),
+          label: const Text('اکاؤنٹ حذف کریں'),
+        ),
         const SizedBox(height: Gap.m),
         Text(
           'v1.0 · Weather data by Open-Meteo.com\nPlace data by GeoNames.org (CC BY 4.0)',
@@ -202,10 +292,10 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.isGuest, this.contact});
+  const _AccountCard({required this.isGuest, this.account});
 
   final bool isGuest;
-  final String? contact;
+  final Account? account;
 
   @override
   Widget build(BuildContext context) {
@@ -215,18 +305,14 @@ class _AccountCard extends StatelessWidget {
         padding: const EdgeInsets.all(Gap.m),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: const Icon(Icons.person_outline),
-            ),
+            AccountAvatar(account: account),
             const SizedBox(width: Gap.m),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isGuest ? 'مہمان اکاؤنٹ' : 'محفوظ اکاؤنٹ',
+                    isGuest ? 'مہمان اکاؤنٹ' : account?.name ?? 'محفوظ اکاؤنٹ',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -238,7 +324,7 @@ class _AccountCard extends StatelessWidget {
                         : 'آپ کا ریکارڈ اکاؤنٹ کے ساتھ محفوظ ہے',
                     style: theme.textTheme.bodyMedium,
                   ),
-                  if (contact != null) LtrText(contact!),
+                  if (account?.contact case final email?) LtrText(email),
                 ],
               ),
             ),

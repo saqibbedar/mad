@@ -28,6 +28,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 * **FR-1.1 (M) – Zero-Friction Guest Launch:** The system shall automatically sign users in via **Firebase Anonymous Authentication** on first launch so farmers can use the app immediately without typing emails or passwords.
 * **FR-1.2 (S) – Optional Account Linking:** The system shall allow users to link their anonymous profile to a permanent account via Google Sign-In so their crop calendar and photo logs can be restored across devices. The farmer picks an account instead of typing an email address. If the Google account already has records, the app shall ask before opening it and shall keep the records of this phone. *(Changed, C-1, C-12)*
 * **FR-1.3 (M) – Visual-First Urdu Interface:** The system shall render all navigation labels, weather alerts, and action buttons using large, recognizable icons paired with concise Urdu text (`2` to `5` words per label) in an RTL layout.
+* **FR-1.4 (M) – Account Deletion:** The system shall let the user delete the account with all its records in the cloud and on the phone after a warning, and then start again as a new guest. *(Added, C-13)*
 
 ### 2.2 Farm Location Management (GPS Hardware & Fallback)
 
@@ -134,3 +135,4 @@ Changes made during implementation. The requirement text above already includes 
 | C-10 | NFR-4.3 | 3-hour limit includes manual refresh | Makes the rule unambiguous |
 | C-11 | FR-2.1, FR-2.2 | GPS farms are named after the nearest town; places cover all of Pakistan | Farmers recognise a name, not coordinates. The app is for the whole country |
 | C-12 | FR-1.2, FR-7.2 | Opening an existing account adds this phone's records to it; the newest change of a record wins | A farmer who changes phones should lose nothing |
+| C-13 | FR-1.4 | Account deletion added | Farmers must be able to remove their data; Google Play requires it |

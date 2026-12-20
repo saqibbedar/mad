@@ -16,9 +16,12 @@ class FilePhotoStore implements PhotoStore {
 
   final Future<Directory> Function() _root;
 
+  Future<Directory> _folder() async =>
+      Directory('${(await _root()).path}/problem_photos');
+
   @override
   Future<String> save(String sourcePath) async {
-    final folder = Directory('${(await _root()).path}/problem_photos');
+    final folder = await _folder();
     await folder.create(recursive: true);
     final original = await File(sourcePath).readAsBytes();
     // Decoding a photo is slow, so it must not block the screen.
@@ -37,6 +40,12 @@ class FilePhotoStore implements PhotoStore {
     } on PathNotFoundException {
       // Already gone.
     }
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    final folder = await _folder();
+    if (await folder.exists()) await folder.delete(recursive: true);
   }
 }
 

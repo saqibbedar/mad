@@ -50,4 +50,12 @@ void main() {
     expect(File(path).existsSync(), isFalse);
     await store.delete(path);
   });
+
+  test('deleteAll removes every photo, and accepts none', () async {
+    await store.deleteAll();
+    final path = await store.save(noise(20, 20).path);
+    await store.deleteAll();
+    expect(File(path).existsSync(), isFalse);
+    await store.save(noise(20, 20).path); // Still works afterwards.
+  });
 }

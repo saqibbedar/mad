@@ -27,14 +27,8 @@ class FirebaseAuthService implements AuthService {
   Future<Account> signIn() => _guard(() async => _toAccount(await _user()));
 
   @override
-  Future<Account> linkGoogle() => _guard(() async {
-    final google = GoogleSignIn.instance;
-    await (_googleReady ??= google.initialize(serverClientId: _googleClientId));
-    final account = await google.authenticate();
-    return _link(
-      GoogleAuthProvider.credential(idToken: account.authentication.idToken),
-    );
-  });
+  Future<Account> linkGoogle() =>
+      _guard(() async => _link(await _pickGoogleAccount()));
 
   @override
   Future<Account> openExisting() => _guard(() async {
@@ -44,6 +38,38 @@ class FirebaseAuthService implements AuthService {
     _existing = null;
     return _toAccount(result.user!);
   });
+
+  @override
+  Future<void> confirmOwner() => _guard(() async {
+    final user = _auth.currentUser;
+    if (user == null || user.isAnonymous) return;
+    await user
+        .reauthenticateWithCredential(await _pickGoogleAccount())
+        .timeout(_timeLimit);
+  });
+
+  @override
+  Future<void> deleteAccount() => _guard(() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    try {
+      await user.delete().timeout(_timeLimit);
+    } on FirebaseAuthException catch (e) {
+      // An old guest has no way to sign in again. Signing out loses the id,
+      // and with it the last trace of the guest.
+      if (!user.isAnonymous || e.code != 'requires-recent-login') rethrow;
+      await _auth.signOut();
+    }
+  });
+
+  Future<AuthCredential> _pickGoogleAccount() async {
+    final google = GoogleSignIn.instance;
+    await (_googleReady ??= google.initialize(serverClientId: _googleClientId));
+    final account = await google.authenticate();
+    return GoogleAuthProvider.credential(
+      idToken: account.authentication.idToken,
+    );
+  }
 
   Future<User> _user() async =>
       _auth.currentUser ??
@@ -67,7 +93,10 @@ class FirebaseAuthService implements AuthService {
   Account _toAccount(User user) => Account(
     uid: user.uid,
     isGuest: user.isAnonymous,
+    // Linking fills in the provider's details, not those of the user itself.
     contact: user.providerData.map((p) => p.email).nonNulls.firstOrNull,
+    name: user.providerData.map((p) => p.displayName).nonNulls.firstOrNull,
+    photoUrl: user.providerData.map((p) => p.photoURL).nonNulls.firstOrNull,
   );
 
   Future<T> _guard<T>(Future<T> Function() action) async {
@@ -93,6 +122,7 @@ class FirebaseAuthService implements AuthService {
     'too-many-requests' => AuthFailureReason.tooManyAttempts,
     'credential-already-in-use' ||
     'email-already-in-use' => AuthFailureReason.alreadyUsed,
+    'user-mismatch' => AuthFailureReason.wrongAccount,
     _ => AuthFailureReason.unavailable,
   };
 }

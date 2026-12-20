@@ -63,8 +63,11 @@ class CloudSyncRepository implements SyncRepository {
             isAnonymous: Value(account.isGuest),
           ),
         );
-    if (old.uid == null || old.uid == account.uid) return;
+    if (old.uid != null && old.uid != account.uid) await queueAll();
+  });
 
+  @override
+  Future<void> queueAll() => _db.transaction(() async {
     const queued = Value(SyncStatus.pending);
     await _db.update(_db.crops).write(const CropsCompanion(syncStatus: queued));
     await _db
@@ -73,6 +76,26 @@ class CloudSyncRepository implements SyncRepository {
     await _db
         .update(_db.userProfiles)
         .write(const UserProfilesCompanion(syncStatus: queued));
+  });
+
+  @override
+  Future<void> deleteCloud(String uid) async {
+    final root = 'users/$uid';
+    for (final collection in ['$root/crops', '$root/problem_logs']) {
+      final documents = await _cloud.readAll(collection);
+      await Future.wait(
+        documents.keys.map((id) => _cloud.delete('$collection/$id')),
+      );
+    }
+    await _cloud.delete(root);
+  }
+
+  @override
+  Future<void> deleteLocal() => _db.transaction(() async {
+    await _db.delete(_db.crops).go();
+    await _db.delete(_db.problemLogs).go();
+    await _db.delete(_db.userProfiles).go();
+    await _db.delete(_db.weatherCache).go();
   });
 
   @override

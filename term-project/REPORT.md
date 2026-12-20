@@ -214,7 +214,8 @@ Places are in `lib/data/local/seed_regions.dart`. Coordinates come from [GeoName
 - **How:** newer records are downloaded first, then the waiting ones are uploaded. The newest change of a record wins. This trusts the clocks of the phones.
 - **Failures:** a record is marked as synced only after Firestore accepts it, and only if it was not edited during the upload. One refused record does not hold back the others.
 - **Securing the account** with Google keeps the same user id, so nothing has to move. If the Google account already belongs to another account, the app asks first, then opens that account and adds this phone's records to it. This is also how records return on a new phone.
-- **Security:** `firestore.rules` lets a user reach only `users/{own id}`, checks the fields and types, and refuses real deletes. We checked the published rules with two temporary guest accounts (20 December 2026): neither could read or write the other's records.
+- **Security:** `firestore.rules` lets a user reach only `users/{own id}`, and checks the fields and types. We checked the published rules with two temporary guest accounts (20 December 2026): neither could read, write or delete the other's records.
+- **Deleting the account** removes the records in the cloud, then the Firebase account, then everything on the phone. It needs internet, except for a guest who was never online. Google users pick their account again first, because Firebase asks for a recent sign-in. If it stops halfway in the cloud, the phone keeps its records and uploads them again. A second phone with the same account keeps its own copy.
 - **Cost:** each sync reads all records of the user. This is fine for tens of records. With thousands it should download only what changed.
 
 ### Weather rules
@@ -282,6 +283,7 @@ Each permission is requested only when its feature is first used. The app remove
 | Problem Detail | Taps the helpline | Opens the dialler |
 | Settings | Taps Google and picks an account | Secures the account |
 | Settings | Picks an account that already has records | Asks before bringing them to this phone |
+| Settings | Taps "delete account" and confirms | Deletes everything in the cloud and on the phone, then starts again at Farm Location |
 | Settings | Taps "sync now" | Syncs and says whether it worked |
 | Settings | Changes a switch | Saves it; the dark theme applies at once |
 
@@ -293,7 +295,7 @@ Each permission is requested only when its feature is first used. The app remove
 
 ## 8. Quality
 
-`flutter test` runs 145 tests. Line coverage is 87.4%, not counting generated code (20 December 2026).
+`flutter test` runs 153 tests. Line coverage is 87.3%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
@@ -302,12 +304,12 @@ Each permission is requested only when its feature is first used. The app remove
 | Unit: reminders | 3 | Right day and hour, past tasks left out |
 | Unit: logging a problem | 3 | Photo handling when saving works and when it fails |
 | Unit: naming a GPS farm | 3 | Known positions in seven regions, positions far from any town, list checks |
-| Unit: photo files | 3 | Size limit, rotation, deleting |
+| Unit: photo files | 4 | Size limit, rotation, deleting |
 | Unit: weather | 10 | Reading a real answer, bad answers, age, cache, timeout |
 | Unit: database repositories | 12 | Add, edit, delete, undo, sync flags, data after reopening the database and after an update |
 | Unit: cloud sync | 11 | Upload, restore on a new phone, deletes, newest change wins, offline, refused records, switching accounts |
 | Widget: user flows | 12 | First run, route guard, add, delete, failures with Retry, settings |
-| Widget: account and sync | 6 | Google linking, existing accounts, automatic and manual sync |
+| Widget: account and sync | 13 | Google linking, photo and initials, existing accounts, deleting the account, automatic and manual sync |
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
 | Widget: hardware | 17 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |

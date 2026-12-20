@@ -27,6 +27,7 @@ import '../domain/services/phone_dialler.dart';
 import '../domain/services/photo_store.dart';
 import '../domain/services/reminder_service.dart';
 import '../domain/usecases/calculate_crop_progress.dart';
+import '../domain/usecases/delete_account.dart';
 import '../domain/usecases/log_problem.dart';
 import '../domain/usecases/sync_records.dart';
 import '../domain/usecases/watch_crops.dart';
@@ -60,6 +61,7 @@ void configureDependencies({AppDatabase? database, http.Client? httpClient}) {
       () => CloudSyncRepository(getIt(), FirestoreCloudStore()),
     )
     ..registerLazySingleton(() => SyncRecords(getIt(), getIt()))
+    ..registerLazySingleton(() => DeleteAccount(getIt(), getIt(), getIt()))
     ..registerLazySingleton<LocationService>(GeolocatorLocationService.new)
     ..registerLazySingleton<PhotoStore>(FilePhotoStore.new)
     ..registerLazySingleton<ReminderService>(LocalReminderService.new)

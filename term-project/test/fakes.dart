@@ -40,6 +40,12 @@ class FakeCloud implements CloudStore {
   }
 
   @override
+  Future<void> delete(String path) async {
+    if (!reachable || refused.contains(path)) throw Exception('refused');
+    documents.remove(path);
+  }
+
+  @override
   Future<void> write(String path, CloudData data) async {
     if (!reachable || refused.contains(path)) throw Exception('refused');
     await duringWrite?.call();
@@ -53,8 +59,23 @@ class FakeAuth implements AuthService {
   /// What the next link attempt fails with.
   AuthFailureReason? failure;
 
+  /// What [confirmOwner] fails with.
+  AuthFailureReason? ownerFailure;
+  bool deleted = false;
+
   @override
   Account? get current => account;
+
+  @override
+  Future<void> confirmOwner() async {
+    if (ownerFailure case final reason?) throw AuthFailure(reason);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    deleted = true;
+    account = null;
+  }
 
   @override
   Future<Account> signIn() async =>
@@ -63,7 +84,12 @@ class FakeAuth implements AuthService {
   Future<Account> _link(String contact) async {
     if (failure case final reason?) throw AuthFailure(reason);
     final uid = (await signIn()).uid;
-    return account = Account(uid: uid, isGuest: false, contact: contact);
+    return account = Account(
+      uid: uid,
+      isGuest: false,
+      contact: contact,
+      name: 'Test Farmer',
+    );
   }
 
   @override

@@ -5,4 +5,7 @@ abstract class PhotoStore {
 
   /// Does nothing when the file is already gone.
   Future<void> delete(String path);
+
+  /// Deletes every stored photo.
+  Future<void> deleteAll();
 }

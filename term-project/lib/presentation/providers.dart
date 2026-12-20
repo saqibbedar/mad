@@ -12,6 +12,7 @@ import '../domain/services/auth_service.dart';
 import '../domain/services/location_service.dart';
 import '../domain/services/phone_dialler.dart';
 import '../domain/services/reminder_service.dart';
+import '../domain/usecases/delete_account.dart';
 import '../domain/usecases/log_problem.dart';
 import '../domain/usecases/watch_crops.dart';
 import 'camera/field_camera.dart';
@@ -29,6 +30,7 @@ final phoneDiallerProvider = Provider<PhoneDialler>((_) => getIt());
 final cameraFactoryProvider = Provider<FieldCamera Function()>(
   (_) => getIt.call<FieldCamera>,
 );
+final deleteAccountProvider = Provider<DeleteAccount>((_) => getIt());
 final logProblemProvider = Provider<LogProblem>((_) => getIt());
 
 // Screens read these. Each one emits again after every database change.

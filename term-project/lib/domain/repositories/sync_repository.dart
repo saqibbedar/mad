@@ -14,4 +14,13 @@ abstract class SyncRepository {
   /// Downloads newer records, then uploads the waiting ones. The newest change
   /// of a record wins. Throws when anything could not be copied.
   Future<void> sync(String uid);
+
+  /// Queues every record for upload again.
+  Future<void> queueAll();
+
+  /// Deletes all records of the user from the cloud. They stay on the phone.
+  Future<void> deleteCloud(String uid);
+
+  /// Empties the phone, as if the app was just installed.
+  Future<void> deleteLocal();
 }
