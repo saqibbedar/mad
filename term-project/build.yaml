@@ -1,0 +1,7 @@
+# Only the database needs code generation; skipping the rest keeps builds fast.
+targets:
+  $default:
+    builders:
+      drift_dev:
+        generate_for:
+          - lib/data/local/**
