@@ -16,9 +16,10 @@ Last updated: 20 December 2026.
 | GPS, with district list as fallback | Done |
 | Camera, photos up to 500 KB on the phone | Done |
 | Reminders and phone dialler | Done |
-| Firebase sign-in, Firestore sync, account linking | Done, Google only. Security rules are published. Still to be checked on a phone |
-| CI for pull requests, release workflow, local checks | Written and tested locally, not run on GitHub yet |
-| First signed release, screenshots, demo GIF | Planned |
+| Firebase sign-in, Firestore sync, account linking and deletion | Done, Google only |
+| CI for pull requests, release workflow, local checks | Done. Runs are on the [Actions page](https://github.com/saqibbedar/mad/actions) |
+| Signed releases | Published on the [Releases page](https://github.com/saqibbedar/mad/releases) |
+| Integration test, screenshots, demo GIF | Open |
 
 ## 2. Requirements
 
@@ -30,7 +31,15 @@ Last updated: 20 December 2026.
 
 **Chosen not to build:** pesticide and dosage advice. Wrong advice could harm people and crops, so the app gives field hygiene tips only and points to an agriculture officer (SRS FR-6.1, FR-6.2).
 
-**Competitors:** to be added by the team.
+**Competitors:**
+
+| App | What it offers | How Crop Advisor differs |
+| :--- | :--- | :--- |
+| [Bakhabar Kissan](https://bkk.ag/about-us) | Pakistan's largest farming platform: forecasts from 300+ own weather stations, satellite crop monitoring, expert advice and a shop for seeds, fertilizer and crop protection | Does one job on one screen, sells nothing, and keeps the farmer's own crops and problems on the phone |
+| [Plantix](https://play.google.com/store/apps/details?id=com.peat.GartenBank) | Names 780+ kinds of crop damage from a photo and suggests treatments, in 19 languages. Also a farmer community and a farming weather forecast | Does not diagnose or suggest treatments. It records the problem with that day's weather, to show to an agriculture officer |
+| [Fasal360](https://apps.apple.com/us/app/fasal360/id6748749929) | Weather and an AI chat that detects diseases from photos and suggests treatments, in English and Urdu | Uses fixed, tested weather rules instead of AI answers, so the advice is predictable and works offline |
+
+The descriptions come from the apps' own pages, read on 20 December 2026. All three offer more than we do. Our place is the farmer with weak internet who needs one clear sentence. Judging field problems is left to people who can see the field.
 
 The full requirements are in the [SRS](./docs/software_requirements_specification_crop_and_weather_advisor.md). Section 5 there lists what we changed during implementation, and why.
 
@@ -77,9 +86,15 @@ flowchart LR
 
 **Changes from the wireframes**
 
-- Crop Detail has an "edit sowing date" button. The stage is calculated from that date, so correcting the date corrects everything.
-- Tag Problem asks which crop is affected when the farmer has more than one.
-- Dates use Urdu month names. Mixed English dates were shown in the wrong order in right-to-left text.
+| Screen | Wireframe | Final app | Why |
+| :--- | :--- | :--- | :--- |
+| District Picker | One short list of districts with search | 353 places in every province, with search and a province filter | The app is for all of Pakistan, and a long list needs a filter |
+| Settings | Secure the account by phone number or Google | Google only, with the account's photo, and a button that deletes the account | SMS codes need a paid Firebase plan. Farmers must be able to remove their data |
+| Farm Location | Shows latitude and longitude | Shows the name of the nearest town above the coordinates | Farmers know the name of a town, not coordinates |
+| Add Crop | "Other" is only a label | "Other" has a field for the crop's name | Two crops called "Other" cannot be told apart |
+| Crop Detail | Read only | The sowing date, and the name of an "Other" crop, can be edited | The stage is calculated from the date, so correcting it corrects everything |
+| Tag Problem | Asks only for the category | Also asks for the crop when there is more than one | A problem without its crop says little later |
+| All | English dates | Urdu month names | Mixed English dates were shown in the wrong order in right-to-left text |
 
 ## 4. Architecture
 
@@ -183,10 +198,10 @@ Screens never call Drift, HTTP or Firebase. To change the data source, only the 
 | :--- | :--- | :--- |
 | `user_profile` | The one user of this phone | `uid`, `lat`, `lng`, `regionId`, `isAnonymous`, `notificationsEnabled`, `darkModeEnabled` |
 | `regions` | Bundled district headquarters and main towns of Pakistan | `id`, `province`, `urduName`, `englishName`, `lat`, `lng` |
-| `crops` | Sown crops | `id`, `cropType`, `sowingDate`, `deletedAt` |
+| `crops` | Sown crops | `id`, `cropType`, `cropName`, `sowingDate`, `deletedAt` |
 | `crop_lifecycle` | Days on which each stage starts and ends | `cropType`, `stage`, `startDay`, `endDay` |
 | `crop_milestones` | Care tasks per crop | `cropType`, `kind`, `day`, `repeatEveryDays` |
-| `problem_logs` | Logged problems | `id`, `category`, `cropId`, `cropType`, `note`, `photoPath`, `remoteUrl`, `weatherSnapshot`, `loggedAt`, `deletedAt` |
+| `problem_logs` | Logged problems | `id`, `category`, `cropId`, `cropType`, `cropName`, `note`, `photoPath`, `remoteUrl`, `weatherSnapshot`, `loggedAt`, `deletedAt` |
 | `weather_cache` | Last forecast per location | `lat`, `lng`, `payloadJson`, `lastUpdated` |
 
 `user_profile`, `crops` and `problem_logs` also have `updatedAt` and `syncStatus`.
@@ -194,12 +209,14 @@ Screens never call Drift, HTTP or Firebase. To change the data source, only the 
 ### Decisions
 
 - **The crop stage is never stored.** It is calculated from the sowing date, so it cannot become out of date.
+- **`cropName` is the farmer's own name** for a crop of type `other`. A problem keeps a copy of the crop's type and name, so it still reads well after the crop is renamed or deleted.
+- **A sowing date can be up to one year back,** never in the future. The longest crop, sugarcane, is harvested after 365 days. Last year cannot be closed completely: wheat sown in November is still growing in spring.
 - **Ids are UUIDs made on the phone.** Records can be created offline and keep the same id in Firestore.
 - **Deleting sets `deletedAt`.** This makes Undo simple and lets a delete made offline reach the cloud later.
 - **Every change sets `syncStatus` back to pending,** so the sync step knows what to upload.
 - **Photos stay on the phone.** Firebase Storage is not part of the free plan. Photos will not be restored on a new phone.
 
-The stage and task days in `lib/data/local/seed_data.dart` are approximate. They need to be checked with an agriculture officer before release.
+The stage and task days in `lib/data/local/seed_data.dart` are approximate. They still need to be checked with an agriculture officer.
 
 Places are in `lib/data/local/seed_regions.dart`. Coordinates come from [GeoNames](https://www.geonames.org) (CC BY 4.0, credited in Settings). A GPS farm keeps its exact position and is named after the nearest bundled place within 100 km, which needs no internet. Near a district border this can be a town of the neighbouring district. The name is only a label: weather always uses the exact position.
 
@@ -208,7 +225,7 @@ Places are in `lib/data/local/seed_regions.dart`. Coordinates come from [GeoName
 | Document | Holds |
 | :--- | :--- |
 | `users/{uid}` | Farm location, reminder and theme settings |
-| `users/{uid}/crops/{id}` | Crop type, sowing date, `updatedAt`, `deletedAt` |
+| `users/{uid}/crops/{id}` | Crop type, own name if given, sowing date, `updatedAt`, `deletedAt` |
 | `users/{uid}/problem_logs/{id}` | Category, crop, note, weather, dates. No photo |
 
 - **When:** two seconds after a change, when the internet returns, when the app is opened, and from the button in Settings. No screen waits for it.
@@ -270,9 +287,11 @@ Each permission is requested only when its feature is first used. The app remove
 | Home | Taps the place name, gear or 7-day button | Opens District Picker, Settings or Forecast |
 | My Crops | Taps + or a card | Opens Add Crop or that crop |
 | My Crops | Swipes a card | Deletes it and offers Undo |
+| Add Crop | Chooses "Other" | Shows a field for the crop's name, which can be left empty |
 | Add Crop | Saves without a crop | Shows an error and stays |
 | Add Crop | Saves with a crop and date | Stores it, schedules reminders, shows "Saved", goes back |
 | Crop Detail | Changes the sowing date | Recalculates the stage and tasks |
+| Crop Detail | Changes the name of an "Other" crop | Shows the new name on the crop and in its reminders. Older problems keep the name they were saved with |
 | Crop Detail | Taps delete and confirms | Deletes the crop and goes back |
 | Camera | Taps the shutter | Takes a photo and opens Tag Problem |
 | Camera | Refuses permission | Offers to continue without a photo, or to open the phone's settings |
@@ -296,7 +315,7 @@ Each permission is requested only when its feature is first used. The app remove
 
 ## 8. Quality
 
-`flutter test` runs 153 tests. Line coverage is 87.3%, not counting generated code (20 December 2026).
+`flutter test` runs 160 tests. Line coverage is 88.0%, not counting generated code (20 December 2026).
 
 | Tests | Count | What they cover |
 | :--- | ---: | :--- |
@@ -307,22 +326,22 @@ Each permission is requested only when its feature is first used. The app remove
 | Unit: naming a GPS farm | 3 | Known positions in seven regions, positions far from any town, list checks |
 | Unit: photo files | 4 | Size limit, rotation, deleting |
 | Unit: weather | 10 | Reading a real answer, bad answers, age, cache, timeout |
-| Unit: database repositories | 12 | Add, edit, delete, undo, sync flags, data after reopening the database and after an update |
-| Unit: cloud sync | 11 | Upload, restore on a new phone, deletes, newest change wins, offline, refused records, switching accounts |
-| Widget: user flows | 12 | First run, route guard, add, delete, failures with Retry, settings |
+| Unit: database repositories | 14 | Add, edit, name, delete, undo, sync flags, data after reopening the database and after an update |
+| Unit: cloud sync | 12 | Upload, restore on a new phone, deletes, newest change wins, offline, refused records, switching accounts |
+| Widget: user flows | 16 | First run, route guard, add, name, delete, range of the calendar, failures with Retry, settings |
 | Widget: account and sync | 13 | Google linking, photo and initials, existing accounts, deleting the account, automatic and manual sync |
 | Widget: weather | 9 | Online, offline, old forecast, retry, moving the farm |
 | Widget: hardware | 17 | GPS, camera, reminders and dialler, with permission and without, using fakes |
 | Widget: layout | 48 | 12 screens in 4 sizes |
-| Integration | 0 | Planned |
+| Integration | 0 | Open |
 
-The thin classes that call the GPS, camera, notification, dialler, Firebase and network plugins are not covered by these tests. They have to be checked on a real phone.
+The thin classes that call the GPS, camera, notification, dialler, Firebase and network plugins are not covered by these tests. They are checked by hand on a real phone.
 
 **Accessibility:** the camera shutter was a plain shape with no label, so a screen reader could not announce it. It is now a labelled button. Icon buttons have Urdu tooltips.
 
 **CI:** every pull request to `main` runs three jobs: code quality, tests with at least 60% coverage, and an Android build. The job `CI passed` sums them up. `just prepush` runs the same script (`scripts/check.py`) on a developer's computer, so the two cannot disagree.
 
-**Release:** a new version in `.github/release.toml` on `main` builds the signed app, creates the tag and publishes the release page. The signing key exists only as GitHub secrets and with the owner. The build stops if the app is signed with any other key. See [CONTRIBUTING.md](./CONTRIBUTING.md#releases).
+**Release:** a new version in `.github/release.toml` on `main` builds the signed app, creates the tag and publishes the release page. The signing key is never in the repository, and the build stops if the app is signed with any other key.
 
 ## 9. What went wrong and what we learned
 
@@ -332,23 +351,18 @@ The thin classes that call the GPS, camera, notification, dialler, Firebase and 
 
 **Urdu needs more height than English.** The Home tiles had a fixed height and fitted English text. They overflowed as soon as the app used Urdu typography. Fixed heights now scale with the text size.
 
-## 10. To do
+## 10. Next steps
 
-1. Check sign-in, sync and Google linking on a phone
-2. Integration test, demo of offline mode, screenshots of each state
-3. First pull request with green CI, branch rules, first signed release, milestone tags
-4. Team input: competitors, two wireframe and screen comparisons, 60-second backup video
+1. An integration test on an emulator, from first run to a saved crop
+2. Screenshots and a demo GIF in the README
+3. A review of the stage and task days by an agriculture officer
+4. Voice notes for problems, which the SRS lists as postponed
+5. A sync that downloads only what changed
 
 ## 11. Developer notes
 
-Firebase settings are in `lib/firebase_options.dart`, which is not a secret. If it is missing, run `flutterfire configure`. `google-services.json` is not needed and is ignored by git. Google sign-in works only in builds signed with a key whose SHA-1 and SHA-256 are registered in the Firebase console, so every developer and the release key must be added there.
+How to set up the project and make a change is in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-Publish changed rules with `firebase deploy --only firestore:rules`.
+Firebase settings are in `lib/firebase_options.dart`, which is not a secret. `google-services.json` is not needed and is ignored by git. Google sign-in works only in builds signed with a key that is registered in the Firebase project.
 
 The logo is drawn by `tool/make_logo.py`, which writes the launcher icon, notification icon, `assets/logo.png` and the Play Store icon in `docs/branding/`.
-
-After changing a table in `lib/data/local/tables.dart`, raise `schemaVersion` and add a migration. After changing a table or a Freezed model, run:
-
-```bash
-dart run build_runner build
-```

@@ -156,7 +156,8 @@ def build():
 
     if not (APP / "android" / "key.properties").exists():
         sys.exit("android/key.properties is missing, so the app would be "
-                 "signed with a debug key. See CONTRIBUTING.md, Releases.")
+                 "signed with a debug key. It needs storeFile, storePassword, "
+                 "keyAlias and keyPassword.")
     flutter = shutil.which("flutter") or sys.exit("flutter is not installed")
     for kind in ("apk", "appbundle"):
         subprocess.run([flutter, "build", kind, "--release"], cwd=APP,

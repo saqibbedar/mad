@@ -1,34 +1,51 @@
-# Crop and Weather Advisor
+<div align="center">
 
-[![CI](https://github.com/saqibbedar/mad/actions/workflows/ci.yaml/badge.svg?event=pull_request)](https://github.com/saqibbedar/mad/actions/workflows/ci.yaml)
+<img src="./assets/logo.png" alt="Crop Advisor logo" width="140">
 
-An offline-first mobile app that helps small-scale farmers decide what to do in the field today, in plain Urdu with large icons.
+# Crop Advisor
+
+**Crop and Weather Advisor: what to do in the field today, in plain Urdu, even without internet.**
+
+[![CI](https://github.com/saqibbedar/mad/actions/workflows/ci.yaml/badge.svg)](https://github.com/saqibbedar/mad/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/v/release/saqibbedar/mad?label=release&color=2e7d32)](https://github.com/saqibbedar/mad/releases/latest)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-34A853?logo=android&logoColor=white)](#install)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](../LICENSE)
+
+[![Flutter 3.50](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart 3.14](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![Riverpod 3](https://img.shields.io/badge/Riverpod-3-0553B1)](https://riverpod.dev)
+[![SQLite with Drift](https://img.shields.io/badge/SQLite-Drift-003B57?logo=sqlite&logoColor=white)](https://drift.simonbinder.eu)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-DD2C00?logo=firebase&logoColor=white)](https://firebase.google.com)
+
+[Install](#install) · [Features](#features) · [Run from source](#run-from-source) · [Report](./REPORT.md) · [Contribute](./CONTRIBUTING.md)
+
+</div>
 
 ## Why
 
-Farmers in rural areas often have weak mobile data and little time to read long text. Most weather apps show numbers and need a connection. This app turns the weather into short advice, follows each crop from sowing to harvest, and keeps a photo log of field problems, all on the phone itself.
+Farmers in rural areas often have weak mobile data and little time to read long text. Most weather apps show numbers and need a connection. Crop Advisor turns the weather into short advice, follows each crop from sowing to harvest, and keeps a photo log of field problems, all on the phone itself.
 
 ## Features
 
 - **Today's weather and advice:** for example, "rain is likely today, delay irrigation".
 - **7-day forecast** with large pictograms.
-- **Crop calendar:** pick a crop and a sowing date; the app works out the stage, lists the upcoming tasks and reminds you on the day.
+- **Crop calendar:** pick a crop, or name your own, and a sowing date. The app works out the stage, lists the upcoming tasks and reminds you on the day.
 - **Problem log:** record a field problem by photo and category, with the weather of that day.
+- **All of Pakistan:** set the farm by GPS, or pick from 353 places in every province.
 - **Backup:** records are copied to the cloud when there is internet, and return on a new phone after securing the account with Google. Photos stay on the phone.
-- **Urdu, right-to-left interface.**
+- **Your data is yours:** delete the account and all its records from Settings.
+- **Urdu, right-to-left interface** with large icons.
 - **Works offline:** every screen reads from a database on the phone.
 
 The app never recommends chemicals, brands or doses. It refers farmers to their local agriculture officer.
 
-> **In development.** Weather with an offline copy, GPS, crop calendar with reminders, and the photo log work today. Cloud backup is being tested. See the [status table](./REPORT.md#1-status).
+## Install
 
-## Built with
+Download the APK from the [latest release](https://github.com/saqibbedar/mad/releases/latest) and open it on a phone with Android 7.0 or newer. Android asks once for permission to install apps from outside the Play Store.
 
-Flutter, Riverpod, GoRouter, Drift (SQLite), Freezed, get_it and Firebase (Auth, Firestore). Weather data by [Open-Meteo](https://open-meteo.com/).
+## Run from source
 
-## Run it
-
-You need Flutter 3.50 or newer and an Android phone or emulator.
+You need Flutter 3.50 and an Android phone or emulator.
 
 ```bash
 git clone https://github.com/saqibbedar/mad.git
@@ -37,16 +54,29 @@ flutter pub get
 flutter run
 ```
 
-If `lib/firebase_options.dart` is missing, run `flutterfire configure` to create it.
+## Built with
 
-To contribute, read [CONTRIBUTING.md](./CONTRIBUTING.md). `just prepush` runs every check.
+| Part | Technology | Version |
+| :--- | :--- | :--- |
+| App | Flutter, Dart | 3.50, 3.14 |
+| State and navigation | Riverpod, GoRouter | 3.5, 18.1 |
+| Database on the phone | Drift (SQLite) | 2.36 |
+| Cloud | Firebase Auth, Cloud Firestore | 7.2, 7.3 |
+| Models and dependencies | Freezed, get_it | 4.0, 9.3 |
+| Weather | [Open-Meteo](https://open-meteo.com/) | v1 API |
+| Place names | [GeoNames](https://www.geonames.org) (CC BY 4.0) | |
 
 ## Documents
 
 - [Project report](./REPORT.md): design, architecture, [data map](./REPORT.md#5-data), events, testing and status
 - [Requirements (SRS)](./docs/software_requirements_specification_crop_and_weather_advisor.md)
 - [Wireframes](./docs/Crop_and_Weather_Advisor_Wireframes.pdf)
+- [Contributing](./CONTRIBUTING.md)
 
 ## Team
 
 Saqib Bedar, Muqadas Sabir, Fatima Anam
+
+## License
+
+[MIT](../LICENSE)

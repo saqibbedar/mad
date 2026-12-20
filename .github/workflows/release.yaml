@@ -1,7 +1,7 @@
 name: Release
 
 # Publishes the version in .github/release.toml, unless it is published already.
-# How to set up the signing key: term-project/CONTRIBUTING.md, Releases.
+# Needs the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_ALIAS.
 on:
   push:
     branches: [main]

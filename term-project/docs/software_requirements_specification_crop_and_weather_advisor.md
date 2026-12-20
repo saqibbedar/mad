@@ -12,8 +12,8 @@
 
 Because rural farming areas frequently experience weak or intermittent mobile data connectivity, the system implements a **Local-First Repository Architecture** coupled with a **Low-Literacy Visual Interface**:
 
-* **Local Data Store:** SQLite (via `sqflite` or `drift`) and local device storage act as the primary source of truth for the UI, guaranteeing instant reads/writes and full offline continuity.
-* **Cloud Data Store:** **Firebase Authentication** manages friction-free user sessions, **Cloud Firestore** synchronizes farm profiles, crop calendars, and problem metadata, and **Firebase Storage** backs up compressed crop problem photos asynchronously.
+* **Local Data Store:** SQLite (via `drift`) and local device storage act as the primary source of truth for the UI, guaranteeing instant reads/writes and full offline continuity.
+* **Cloud Data Store:** **Firebase Authentication** manages friction-free user sessions, **Cloud Firestore** synchronizes farm profiles, crop calendars, and problem metadata. Compressed crop problem photos stay on the phone. *(Changed, C-8)*
 * **External Weather API:** **Open-Meteo Forecast API** (`https://api.open-meteo.com/v1/forecast`) supplies real-time and 7-day weather forecasts without requiring API keys.
 * **Low-Literacy UX Baseline:** All screens prioritize large, unmistakable icons, short Right-to-Left (RTL) **Urdu** text labels, high-contrast outdoor readability, and a maximum of 2–3 taps per core task.
 
@@ -49,7 +49,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 
 ### 2.4 Crop Calendar & Growth Tracking
 
-* **FR-4.1 (M) – Visual Crop Selection:** The system shall allow farmers to add active crops (e.g., Wheat / گندم, Cotton / کپاس, Rice / چاول, Maize / مکئی, Sugarcane / گنا) by tapping a large crop icon and selecting an approximate sowing date.
+* **FR-4.1 (M) – Visual Crop Selection:** The system shall allow farmers to add active crops (e.g., Wheat / گندم, Cotton / کپاس, Rice / چاول, Maize / مکئی, Sugarcane / گنا) by tapping a large crop icon and selecting an approximate sowing date. For a crop that is not listed (Other / دیگر), the farmer may type its name, which is then shown wherever the crop appears. The sowing date shall be at most one year back and never in the future. *(Changed, C-14, C-15)*
 * **FR-4.2 (M) – Automated Growth Stage Calculation:** Based on the sowing date and a local crop-lifecycle reference table, the system shall calculate and display the crop's current stage (e.g., Sowing / بوائی, Growth / بڑھوتری, Flowering / پھول آنا, Harvest / کٹائی). The stage shall never be stored or advanced by hand. The farmer shall be able to correct the sowing date, which recalculates everything. *(Changed, C-5)*
 * **FR-4.3 (M) – Non-Chemical Milestone Prompts:** The system shall display upcoming general care milestones (e.g., irrigation timing, weeding, field inspection, harvest preparation) using simple icons and short Urdu prompts.
 * **FR-4.4 (S) – Local Milestone Notifications:** The system shall schedule local device notifications (`flutter_local_notifications`) for upcoming irrigation or harvest milestones without needing internet access. Reminders shall be sent at 7:00 in the morning of the due day. The weekly field inspection shall have no reminder. *(Changed, C-6)*
@@ -69,7 +69,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 ### 2.7 Offline-First Cloud Synchronization (Firebase)
 
 * **FR-7.1 (M) – Local Persistence & Sync Queue:** Every new crop entry or problem photo log shall save immediately to SQLite and local storage with a `syncStatus` flag (`PENDING` or `SYNCED`).
-* **FR-7.2 (M) – Background Firestore & Storage Sync:** When internet connectivity is detected (`connectivity_plus`), the system shall automatically upload compressed photos to **Firebase Storage** and sync structured crop/log documents to **Cloud Firestore** (`/users/{uid}/crops` and `/users/{uid}/problem_logs`). Photos shall stay on the phone and shall not be uploaded, because Firebase Storage is not part of the free plan. Only crop and log records are synced. *(Changed, C-8)*
+* **FR-7.2 (M) – Background Firestore Sync:** When internet connectivity is detected (`connectivity_plus`), the system shall automatically sync structured crop/log documents to **Cloud Firestore** (`/users/{uid}/crops` and `/users/{uid}/problem_logs`). Photos shall stay on the phone and shall not be uploaded, because Firebase Storage is not part of the free plan. Only crop and log records are synced. *(Changed, C-8)*
 
 ---
 
@@ -93,7 +93,7 @@ Requirements are prioritized using the MoSCoW scale: **M** (Must Have), **S** (S
 
 ### 3.4 Security, Privacy & API Compliance
 
-* **NFR-4.1 – Tenant Data Isolation:** Firebase Firestore and Storage Security Rules shall strictly enforce user-level isolation so authenticated users can only read and write data under `/users/{request.auth.uid}/**`.
+* **NFR-4.1 – Tenant Data Isolation:** Firestore Security Rules shall strictly enforce user-level isolation so authenticated users can only read and write data under `/users/{request.auth.uid}/**`.
 * **NFR-4.2 – Contextual Hardware Permissions:** `ACCESS_FINE_LOCATION` and `CAMERA` permissions shall be requested only when the user initiates farm pinning or photo logging, degrading gracefully to manual district selection or gallery/note entry if denied. Without camera permission, the farmer shall be able to log the problem without a photo. A gallery picker is not offered, as in the wireframe. Notification permission shall be asked for when the first crop is saved. *(Changed, C-9)*
 * **NFR-4.3 – Open-Meteo Fair Use & Attribution:** Weather responses shall be cached locally for at least $3\text{ hours}$ per farm coordinate pair, and Open-Meteo attribution shall be displayed on the App Info/Help screen. The limit also applies when the user taps refresh. *(Clarified, C-10)*
 
@@ -111,15 +111,15 @@ To support UI wireframing and Flutter route planning, the functional requirement
 | **4** | **7-Day Forecast** | Shows a 7-day visual daily weather forecast with rain and temperature icons. | **Open-Meteo API** (Local Cache) |
 | **5** | **Crop Calendar** | Lists the farmer's active crops, current growth stage, and upcoming care tasks. | **Firebase Firestore** (Local-First) |
 | **6** | **Add Crop** | Lets the farmer pick a crop icon and sowing date to add to their calendar. | **Firebase Firestore** |
-| **7** | **Problem Photo Log** | Displays a visual history of logged crop problems with sync status badges. | **Firebase Firestore & Storage** |
-| **8** | **Log Crop Problem** | Captures a crop photo via camera and tags the problem using large category icons. | **Hardware (Camera)**, **Firebase Storage** |
-| **9** | **Problem Detail & Guidance** | Shows the full photo, recorded weather, safe general tips, and expert referral notice. | **Firebase Firestore & Storage** |
+| **7** | **Problem Photo Log** | Displays a visual history of logged crop problems with sync status badges. | **Firebase Firestore** |
+| **8** | **Log Crop Problem** | Captures a crop photo via camera and tags the problem using large category icons. | **Hardware (Camera)** |
+| **9** | **Problem Detail & Guidance** | Shows the full photo, recorded weather, safe general tips, and expert referral notice. | **Firebase Firestore** |
 
 ---
 
 ## 5. Change Log
 
-Changes made during implementation. The requirement text above already includes them. Where the overview (section 1) or the screen table (section 4) still mentions Firebase Storage, C-8 applies. The final app has 13 screens, listed in the [project report](../REPORT.md#3-design-and-navigation).
+Changes made during implementation. The requirement text above already includes them. Section 4 shows the 9 screens planned at the start. The final app has 13 screens, listed in the [project report](../REPORT.md#3-design-and-navigation).
 
 | ID | Requirement | Change | Reason |
 | :--- | :--- | :--- | :--- |
@@ -136,3 +136,5 @@ Changes made during implementation. The requirement text above already includes 
 | C-11 | FR-2.1, FR-2.2 | GPS farms are named after the nearest town; places cover all of Pakistan | Farmers recognise a name, not coordinates. The app is for the whole country |
 | C-12 | FR-1.2, FR-7.2 | Opening an existing account adds this phone's records to it; the newest change of a record wins | A farmer who changes phones should lose nothing |
 | C-13 | FR-1.4 | Account deletion added | Farmers must be able to remove their data; Google Play requires it |
+| C-14 | FR-4.1 | A crop of type "Other" can be named | Farmers grow more than five crops, and several crops called "Other" cannot be told apart |
+| C-15 | FR-4.1 | Sowing date limited to the past year | The longest crop takes 365 days, so an older date is a mistake |
