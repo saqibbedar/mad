@@ -26,8 +26,9 @@ class AppCard extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor:
-              (iconColor ?? theme.colorScheme.primary).withValues(alpha: 0.12),
+          backgroundColor: (iconColor ?? theme.colorScheme.primary).withValues(
+            alpha: 0.12,
+          ),
           foregroundColor: iconColor ?? theme.colorScheme.primary,
           child: Icon(icon),
         ),

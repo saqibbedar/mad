@@ -18,9 +18,11 @@ class CameraCaptureScreen extends StatelessWidget {
           child: Column(
             children: [
               Align(
-                alignment: Alignment.topRight,
+                alignment: AlignmentDirectional.topEnd,
                 child: IconButton.filledTonal(
-                  onPressed: () => context.pop(),
+                  onPressed: () =>
+                      context.canPop() ? context.pop() : context.go('/'),
+                  tooltip: 'بند کریں',
                   icon: const Icon(Icons.close),
                 ),
               ),
@@ -30,10 +32,7 @@ class CameraCaptureScreen extends StatelessWidget {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.white54,
-                    width: 2,
-                  ),
+                  border: Border.all(color: Colors.white54, width: 2),
                 ),
                 child: const Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -70,21 +69,25 @@ class CameraCaptureScreen extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              GestureDetector(
-                key: const Key('camera_shutter_button'),
-                onTap: () => context.push('/problems/tag'),
-                child: Container(
-                  width: 76,
-                  height: 76,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 4),
-                  ),
-                  child: const DecoratedBox(
+              Semantics(
+                button: true,
+                label: 'تصویر لیں',
+                child: GestureDetector(
+                  key: const Key('camera_shutter_button'),
+                  onTap: () => context.push('/problems/tag'),
+                  child: Container(
+                    width: 76,
+                    height: 76,
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.white,
                       shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 4),
+                    ),
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
                 ),

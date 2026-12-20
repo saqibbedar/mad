@@ -2,20 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/sample_data.dart';
 import '../../app/spacing.dart';
-import '../../data/app_providers.dart';
+import '../../domain/entities/crop_progress.dart';
+import '../catalog.dart';
+import '../providers.dart';
+import '../widgets/async_body.dart';
+import '../widgets/card_list.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
+import '../widgets/swipe_to_delete.dart';
 
 class MyCropsScreen extends ConsumerWidget {
   const MyCropsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final crops = ref.watch(cropsProvider);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('میری فصلیں'),
@@ -29,61 +30,23 @@ class MyCropsScreen extends ConsumerWidget {
       ),
       body: ScreenBody(
         maxWidth: 960,
-        child: crops.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(Gap.l),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.eco_outlined,
-                        size: 56,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: Gap.m),
-                      Text(
-                        'ابھی کوئی فصل شامل نہیں · Tap + to add one',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ],
+        child: AsyncBody(
+          value: ref.watch(cropsProvider),
+          onRetry: () => ref.invalidate(cropsProvider),
+          data: (crops) => crops.isEmpty
+              ? const _NoCrops()
+              : CardList(
+                  itemCount: crops.length,
+                  cardHeight: 128,
+                  itemBuilder: (context, i) => _CropCard(
+                    key: ValueKey(crops[i].crop.id),
+                    progress: crops[i],
                   ),
                 ),
-              )
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final cols = constraints.maxWidth > 900
-                      ? 3
-                      : constraints.maxWidth > 600
-                          ? 2
-                          : 1;
-                  if (cols == 1) {
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(Gap.m),
-                      itemCount: crops.length,
-                      itemBuilder: (context, i) => _DismissibleCropCard(
-                        crop: crops[i],
-                      ),
-                    );
-                  }
-                  return GridView.builder(
-                    padding: const EdgeInsets.all(Gap.m),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: cols,
-                      crossAxisSpacing: Gap.m,
-                      mainAxisSpacing: Gap.s,
-                      mainAxisExtent: 128,
-                    ),
-                    itemCount: crops.length,
-                    itemBuilder: (context, i) => _DismissibleCropCard(
-                      crop: crops[i],
-                    ),
-                  );
-                },
-              ),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
+        tooltip: 'فصل شامل کریں',
         onPressed: () => context.push('/crops/add'),
         child: const Icon(Icons.add),
       ),
@@ -92,44 +55,52 @@ class MyCropsScreen extends ConsumerWidget {
   }
 }
 
-class _DismissibleCropCard extends ConsumerWidget {
-  const _DismissibleCropCard({required this.crop});
+class _NoCrops extends StatelessWidget {
+  const _NoCrops();
 
-  final CropItem crop;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(Gap.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.eco_outlined,
+              size: 56,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: Gap.m),
+            Text(
+              'پہلی فصل شامل کریں · Tap + to add one',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CropCard extends ConsumerWidget {
+  const _CropCard({super.key, required this.progress});
+
+  final CropProgress progress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return Dismissible(
-      key: ValueKey(crop.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        margin: const EdgeInsets.only(bottom: Gap.s),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: Gap.m),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Icon(
-          Icons.delete_outline,
-          color: theme.colorScheme.onErrorContainer,
-        ),
-      ),
-      onDismissed: (_) {
-        ref.read(cropsProvider.notifier).remove(crop.id);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('${crop.urduName} removed'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () => ref.read(cropsProvider.notifier).restore(crop),
-              ),
-            ),
-          );
-      },
+    final crop = progress.crop;
+    final option = cropOption(crop.cropType);
+    final repository = ref.read(cropsRepositoryProvider);
+
+    return SwipeToDelete(
+      label: option.urduName,
+      onDelete: () => repository.remove(crop.id),
+      onUndo: () => repository.restore(crop.id),
       child: Card(
         margin: const EdgeInsets.only(bottom: Gap.s),
         child: InkWell(
@@ -142,24 +113,28 @@ class _DismissibleCropCard extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Chip(
-                      label: Text(crop.stageUrdu),
-                      visualDensity: VisualDensity.compact,
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Icon(
+                        option.icon,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
                     ),
                     const SizedBox(width: Gap.s),
                     Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            crop.urduName,
+                            option.urduName,
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            '${crop.englishName} · sown ${crop.sownDateLabel}',
+                            'بوائی: ${formatDate(crop.sowingDate)}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -169,13 +144,9 @@ class _DismissibleCropCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: Gap.s),
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Icon(
-                        crop.icon,
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
+                    Chip(
+                      label: Text(progress.stage.urdu),
+                      visualDensity: VisualDensity.compact,
                     ),
                   ],
                 ),
@@ -183,7 +154,7 @@ class _DismissibleCropCard extends ConsumerWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
-                    value: crop.progress,
+                    value: progress.fraction,
                     minHeight: 8,
                   ),
                 ),

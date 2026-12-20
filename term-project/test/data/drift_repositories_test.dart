@@ -137,8 +137,8 @@ void main() {
   test(
     'data is still there after the database is closed and reopened',
     () async {
-    // Two databases one after the other is the point of this test.
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      // Two databases one after the other is the point of this test.
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
       final dir = await Directory.systemTemp.createTemp('crop_advisor_test');
       addTearDown(() => dir.delete(recursive: true));
       final file = File('${dir.path}/db.sqlite');

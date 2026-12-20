@@ -17,10 +17,7 @@ class PrimaryButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: icon == null
-          ? FilledButton(
-              onPressed: onPressed,
-              child: Text(label),
-            )
+          ? FilledButton(onPressed: onPressed, child: Text(label))
           : FilledButton.icon(
               onPressed: onPressed,
               icon: Icon(icon),

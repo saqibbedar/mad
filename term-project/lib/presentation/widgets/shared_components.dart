@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle({
-    super.key,
-    required this.title,
-    this.subtitle,
-  });
+  const SectionTitle({super.key, required this.title, this.subtitle});
 
   final String title;
   final String? subtitle;
@@ -72,9 +68,7 @@ class ImagePlaceholder extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant,
-        ),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -92,6 +86,8 @@ class ImagePlaceholder extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               sublabel!,
+              // Holds coordinates, which read latitude first.
+              textDirection: TextDirection.ltr,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(color: fg),
             ),
@@ -179,10 +175,7 @@ class AdvisorDisclaimer extends StatelessWidget {
 }
 
 class AppBottomNav extends StatelessWidget {
-  const AppBottomNav({
-    super.key,
-    required this.currentIndex,
-  });
+  const AppBottomNav({super.key, required this.currentIndex});
 
   final int currentIndex;
 

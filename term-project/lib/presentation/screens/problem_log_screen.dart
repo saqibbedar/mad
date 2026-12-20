@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/sample_data.dart';
 import '../../app/spacing.dart';
-import '../../data/app_providers.dart';
+import '../../domain/entities/problem_log.dart';
+import '../catalog.dart';
+import '../providers.dart';
+import '../widgets/async_body.dart';
+import '../widgets/card_list.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
+import '../widgets/swipe_to_delete.dart';
+import '../widgets/sync_label.dart';
 
 class ProblemLogScreen extends ConsumerStatefulWidget {
   const ProblemLogScreen({super.key});
@@ -19,18 +24,37 @@ class ProblemLogScreen extends ConsumerStatefulWidget {
 class _ProblemLogScreenState extends ConsumerState<ProblemLogScreen> {
   String _query = '';
 
+  bool _matches(ProblemLog log) {
+    final category = problemCategory(log.category);
+    final crop = log.cropType == null ? null : cropOption(log.cropType!);
+    final text = [
+      category.urduTitle,
+      category.englishTitle,
+      crop?.urduName,
+      crop?.englishName,
+      log.note,
+    ].nonNulls.join(' ').toLowerCase();
+    return text.contains(_query.trim().toLowerCase());
+  }
+
+  Widget _list(List<ProblemLog> logs) {
+    if (logs.isEmpty) return const _NoProblems();
+    final matching = logs.where(_matches).toList();
+    if (matching.isEmpty) {
+      return const Center(
+        child: Text('کوئی نتیجہ نہیں ملا · No matching problems'),
+      );
+    }
+    return CardList(
+      itemCount: matching.length,
+      cardHeight: 108,
+      itemBuilder: (context, i) =>
+          _ProblemCard(key: ValueKey(matching[i].id), log: matching[i]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final problems = ref.watch(problemsProvider);
-    final filtered = problems.where((item) {
-      if (_query.trim().isEmpty) return true;
-      final q = _query.trim().toLowerCase();
-      return item.urduTitle.toLowerCase().contains(q) ||
-          item.cropUrdu.toLowerCase().contains(q) ||
-          (item.note?.toLowerCase().contains(q) ?? false);
-    }).toList();
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('مسائل کا ریکارڈ'),
@@ -57,73 +81,11 @@ class _ProblemLogScreenState extends ConsumerState<ProblemLogScreen> {
               ),
             ),
             Expanded(
-              child: problems.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(Gap.l),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.receipt_long_outlined,
-                              size: 56,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: Gap.m),
-                            Text(
-                              'ابھی کوئی ریکارڈ نہیں · No problems logged',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: Gap.m),
-                            PrimaryButton(
-                              label: 'تصویر لیں · Take photo',
-                              icon: Icons.camera_alt_outlined,
-                              onPressed: () => context.push('/camera'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : filtered.isEmpty
-                      ? Center(
-                          child: Text(
-                            'کوئی نتیجہ نہیں ملا · No matching problems',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            final cols = constraints.maxWidth > 900
-                                ? 3
-                                : constraints.maxWidth > 600
-                                    ? 2
-                                    : 1;
-                            if (cols == 1) {
-                              return ListView.builder(
-                                padding: const EdgeInsets.all(Gap.m),
-                                itemCount: filtered.length,
-                                itemBuilder: (context, i) =>
-                                    _DismissibleProblemCard(item: filtered[i]),
-                              );
-                            }
-                            return GridView.builder(
-                              padding: const EdgeInsets.all(Gap.m),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: cols,
-                                crossAxisSpacing: Gap.m,
-                                mainAxisSpacing: Gap.s,
-                                mainAxisExtent: 108,
-                              ),
-                              itemCount: filtered.length,
-                              itemBuilder: (context, i) =>
-                                  _DismissibleProblemCard(item: filtered[i]),
-                            );
-                          },
-                        ),
+              child: AsyncBody(
+                value: ref.watch(problemsProvider),
+                onRetry: () => ref.invalidate(problemsProvider),
+                data: _list,
+              ),
             ),
           ],
         ),
@@ -133,81 +95,82 @@ class _ProblemLogScreenState extends ConsumerState<ProblemLogScreen> {
   }
 }
 
-class _DismissibleProblemCard extends ConsumerWidget {
-  const _DismissibleProblemCard({required this.item});
+class _NoProblems extends StatelessWidget {
+  const _NoProblems();
 
-  final ProblemLogItem item;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Gap.l),
+        child: Column(
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 56,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: Gap.m),
+            Text(
+              'ابھی کوئی ریکارڈ نہیں · No problems logged',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: Gap.m),
+            PrimaryButton(
+              label: 'تصویر لیں · Take photo',
+              icon: Icons.camera_alt_outlined,
+              onPressed: () => context.push('/camera'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProblemCard extends ConsumerWidget {
+  const _ProblemCard({super.key, required this.log});
+
+  final ProblemLog log;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return Dismissible(
-      key: ValueKey(item.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        margin: const EdgeInsets.only(bottom: Gap.s),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: Gap.m),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Icon(
-          Icons.delete_outline,
-          color: theme.colorScheme.onErrorContainer,
-        ),
-      ),
-      onDismissed: (_) {
-        ref.read(problemsProvider.notifier).remove(item.id);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('${item.urduTitle} removed'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () =>
-                    ref.read(problemsProvider.notifier).restore(item),
-              ),
-            ),
-          );
-      },
+    final category = problemCategory(log.category);
+    final repository = ref.read(problemsRepositoryProvider);
+
+    return SwipeToDelete(
+      label: category.urduTitle,
+      onDelete: () => repository.remove(log.id),
+      onUndo: () => repository.restore(log.id),
       child: Card(
         margin: const EdgeInsets.only(bottom: Gap.s),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => context.push('/problems/${item.id}'),
+          onTap: () => context.push('/problems/${log.id}'),
           child: Padding(
             padding: const EdgeInsets.all(Gap.m),
             child: Row(
               children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      item.isSynced
-                          ? Icons.cloud_done_outlined
-                          : Icons.schedule,
-                      size: 20,
-                      color: item.isSynced
-                          ? theme.colorScheme.primary
-                          : Colors.orange,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.isSynced ? 'synced' : 'pending',
-                      style: theme.textTheme.labelSmall,
-                    ),
-                  ],
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: category.color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(category.icon, size: 28, color: category.color),
                 ),
                 const SizedBox(width: Gap.s),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.urduTitle,
+                        category.urduTitle,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -215,7 +178,7 @@ class _DismissibleProblemCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${item.cropUrdu} · ${item.dateLabel}',
+                        problemSubtitle(log),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -225,18 +188,20 @@ class _DismissibleProblemCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: Gap.s),
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: item.accentColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    item.icon,
-                    size: 28,
-                    color: item.accentColor,
-                  ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      syncIcon(log.syncStatus),
+                      size: 20,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      syncLabel(log.syncStatus),
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
                 ),
               ],
             ),
