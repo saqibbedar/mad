@@ -65,13 +65,8 @@ app.*.map.json
 # ignore term project stuff
 **/term-project/ios
 **/term-project/macos
-**/term-project/test
-**/term-project/web
 **/term-project/windows
 **/term-project/linux
-**/term-project/android
-**/term-project/analysis_options.yaml
-**/term-project/.metadata
 
 **/tasks/secondary/**/ios
 **/tasks/secondary/**/macos
@@ -85,3 +80,12 @@ app.*.map.json
 **/tasks/secondary/**/.gitignore
 **/tasks/secondary/**/pubspec.lock
 **/tasks/secondary/**/pubspec.yaml
+
+# Secrets: never commit
+.env
+*.env
+key.properties
+*.jks
+*.keystore
+*service-account*.json
+*serviceAccount*.json

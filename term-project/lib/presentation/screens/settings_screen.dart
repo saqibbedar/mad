@@ -15,57 +15,14 @@ class SettingsScreen extends ConsumerWidget {
     WidgetRef ref, {
     required bool isEmail,
   }) async {
-    final formKey = GlobalKey<FormState>();
-    final controller = TextEditingController();
-
     final result = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(isEmail ? 'گوگل اکاؤنٹ · Email' : 'فون نمبر · Phone OTP'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            keyboardType:
-                isEmail ? TextInputType.emailAddress : TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: isEmail ? 'Email' : 'Phone number',
-              hintText: isEmail ? 'farmer@example.com' : '03001234567',
-            ),
-            validator: (v) {
-              final text = v?.trim() ?? '';
-              if (isEmail) {
-                return text.contains('@') ? null : 'Please enter a valid email';
-              }
-              return text.length >= 10
-                  ? null
-                  : 'Enter at least 10 digits';
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(c, controller.text.trim());
-              }
-            },
-            child: const Text('Link'),
-          ),
-        ],
-      ),
+      builder: (_) => _LinkDialog(isEmail: isEmail),
     );
-    controller.dispose();
-
     if (result != null && context.mounted) {
       ref.read(settingsProvider.notifier).linkAccount(result);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Linked to $result')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Linked to $result')));
     }
   }
 
@@ -79,9 +36,7 @@ class SettingsScreen extends ConsumerWidget {
     final syncedCount = problems.where((p) => p.isSynced).length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('ترتیبات'),
-      ),
+      appBar: AppBar(title: const Text('ترتیبات')),
       body: ScreenBody(
         child: ListView(
           padding: const EdgeInsets.all(Gap.m),
@@ -159,10 +114,7 @@ class SettingsScreen extends ConsumerWidget {
                   onPressed: () => context.push('/location'),
                   child: const Text('تبدیل کریں'),
                 ),
-                title: const Text(
-                  'کھیت کا مقام',
-                  textAlign: TextAlign.right,
-                ),
+                title: const Text('کھیت کا مقام', textAlign: TextAlign.right),
                 subtitle: Text(
                   location.selectedDistrict.urduName,
                   textAlign: TextAlign.right,
@@ -186,10 +138,7 @@ class SettingsScreen extends ConsumerWidget {
                         },
                   child: const Text('ابھی سنک کریں'),
                 ),
-                title: const Text(
-                  'ڈیٹا کی سنکنگ',
-                  textAlign: TextAlign.right,
-                ),
+                title: const Text('ڈیٹا کی سنکنگ', textAlign: TextAlign.right),
                 subtitle: Text(
                   '$pendingCount pending · $syncedCount synced',
                   textAlign: TextAlign.right,
@@ -202,10 +151,7 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.notificationsEnabled,
                 onChanged: (v) =>
                     ref.read(settingsProvider.notifier).toggleNotifications(v),
-                title: const Text(
-                  'یاد دہانیاں',
-                  textAlign: TextAlign.right,
-                ),
+                title: const Text('یاد دہانیاں', textAlign: TextAlign.right),
                 subtitle: const Text(
                   'milestone notifications',
                   textAlign: TextAlign.right,
@@ -217,14 +163,8 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.darkModeEnabled,
                 onChanged: (v) =>
                     ref.read(settingsProvider.notifier).toggleDarkMode(v),
-                title: const Text(
-                  'ڈارک تھیم',
-                  textAlign: TextAlign.right,
-                ),
-                subtitle: const Text(
-                  'dark mode',
-                  textAlign: TextAlign.right,
-                ),
+                title: const Text('ڈارک تھیم', textAlign: TextAlign.right),
+                subtitle: const Text('dark mode', textAlign: TextAlign.right),
               ),
             ),
             const SizedBox(height: Gap.m),
@@ -240,4 +180,61 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _LinkDialog extends StatefulWidget {
+  const _LinkDialog({required this.isEmail});
+  final bool isEmail;
+  @override
+  State<_LinkDialog> createState() => _LinkDialogState();
+}
+
+class _LinkDialogState extends State<_LinkDialog> {
+  final formKey = GlobalKey<FormState>();
+  final controller = TextEditingController();
+  bool get isEmail => widget.isEmail;
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) => AlertDialog(
+    title: Text(isEmail ? 'گوگل اکاؤنٹ · Email' : 'فون نمبر · Phone OTP'),
+    content: Form(
+      key: formKey,
+      child: TextFormField(
+        controller: controller,
+        keyboardType: isEmail
+            ? TextInputType.emailAddress
+            : TextInputType.phone,
+        decoration: InputDecoration(
+          labelText: isEmail ? 'Email' : 'Phone number',
+          hintText: isEmail ? 'farmer@example.com' : '03001234567',
+        ),
+        validator: (v) {
+          final text = v?.trim() ?? '';
+          if (isEmail) {
+            return text.contains('@') ? null : 'Please enter a valid email';
+          }
+          return text.length >= 10 ? null : 'Enter at least 10 digits';
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(c),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (formKey.currentState!.validate()) {
+            Navigator.pop(c, controller.text.trim());
+          }
+        },
+        child: const Text('Link'),
+      ),
+    ],
+  );
 }
