@@ -2,48 +2,89 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/sample_data.dart';
 import '../../app/spacing.dart';
-import '../../data/app_providers.dart';
-import '../widgets/primary_button.dart';
+import '../../domain/entities/user_profile.dart';
+import '../../domain/entities/weather.dart';
+import '../../domain/usecases/get_farming_advice.dart';
+import '../catalog.dart';
+import '../providers.dart';
+import '../weather_provider.dart';
+import '../widgets/ltr_text.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
+import '../widgets/weather_body.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final location = ref.watch(locationProvider);
-    final homeState = ref.watch(homeProvider);
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
 
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Coming back to the app hours later should not show old weather.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.read(weatherProvider.notifier).refresh();
+        setState(() {}); // The "last updated" age has changed too.
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await ref.read(weatherProvider.notifier).refresh();
+    final message = switch (result) {
+      RefreshResult.updated => null,
+      RefreshResult.alreadyFresh => 'موسم پہلے ہی تازہ ہے · Already up to date',
+      RefreshResult.failed => 'انٹرنیٹ دستیاب نہیں · Showing saved weather',
+    };
+    if (message == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final farm = ref.watch(profileProvider).value ?? const UserProfile();
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Refresh',
-          onPressed: () => ref.read(homeProvider.notifier).refreshWeather(),
-        ),
+        centerTitle: false,
         title: InkWell(
           onTap: () => context.push('/districts'),
           borderRadius: BorderRadius.circular(8),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Gap.s,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.all(Gap.s),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.location_on_outlined, size: 18),
                 const SizedBox(width: Gap.s),
-                Text(location.selectedDistrict.urduName),
+                Flexible(
+                  child: Text(farm.placeName, overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
           ),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'تازہ کریں',
+            onPressed: _refresh,
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'ترتیبات',
@@ -53,169 +94,139 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: ScreenBody(
         maxWidth: 960,
-        child: switch (homeState.viewMode) {
-          HomeViewMode.loading => const Center(
-              child: Padding(
-                padding: EdgeInsets.all(Gap.l),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: Gap.m),
-                    Text('موسم کی معلومات لوڈ ہو رہی ہیں...'),
-                  ],
-                ),
+        child: WeatherBody(
+          builder: (weather, now) {
+            final today = weather.today(now)!;
+            final current = weather.currentAt(now);
+            return [
+              _TodayCard(today: today, current: current),
+              const SizedBox(height: Gap.m),
+              _Metrics(today: today, current: current),
+              const SizedBox(height: Gap.m),
+              for (final advice in const GetFarmingAdvice()(today))
+                _AdviceCard(advice: advice),
+              const SizedBox(height: Gap.s),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/forecast'),
+                icon: const Icon(Icons.calendar_view_week_outlined),
+                label: const Text('سات دن کا موسم · Weekly forecast'),
               ),
-            ),
-          HomeViewMode.empty => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Gap.l),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.cloud_off, size: 56),
-                    const SizedBox(height: Gap.m),
-                    const Text('ابھی موسم کی معلومات دستیاب نہیں'),
-                    const SizedBox(height: Gap.m),
-                    PrimaryButton(
-                      label: 'دوبارہ کوشش کریں',
-                      icon: Icons.refresh,
-                      onPressed: () =>
-                          ref.read(homeProvider.notifier).refreshWeather(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          HomeViewMode.error => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Gap.l),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 56,
-                      color: theme.colorScheme.error,
-                    ),
-                    const SizedBox(height: Gap.m),
-                    const Text('موسم حاصل کرنے میں خرابی'),
-                    const SizedBox(height: Gap.m),
-                    PrimaryButton(
-                      label: 'دوبارہ کوشش کریں',
-                      icon: Icons.refresh,
-                      onPressed: () =>
-                          ref.read(homeProvider.notifier).refreshWeather(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          HomeViewMode.data => ListView(
-              padding: const EdgeInsets.all(Gap.m),
-              children: [
-                LastUpdatedBanner(label: homeState.lastUpdatedLabel),
-                const SizedBox(height: Gap.m),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Gap.m),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 84,
-                          height: 84,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            Icons.thunderstorm_outlined,
-                            size: 48,
-                            color: theme.colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                        const SizedBox(width: Gap.m),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '34°',
-                                style: theme.textTheme.displayMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                '38° / 24°',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Gap.m),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cols = constraints.maxWidth > 600 ? 4 : 2;
-                    const metrics = [
-                      _MetricData('70%', 'بارش', Icons.water_drop_outlined),
-                      _MetricData('62%', 'نمی', Icons.opacity),
-                      _MetricData('22 km/h', 'ہوا', Icons.air),
-                      _MetricData(
-                        '4 mm',
-                        'بارش کی مقدار',
-                        Icons.umbrella_outlined,
-                      ),
-                    ];
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        crossAxisSpacing: Gap.s,
-                        mainAxisSpacing: Gap.s,
-                        mainAxisExtent: 84,
-                      ),
-                      itemCount: metrics.length,
-                      itemBuilder: (context, i) => _MetricTile(
-                        value: metrics[i].value,
-                        label: metrics[i].label,
-                        icon: metrics[i].icon,
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: Gap.m),
-                for (final advice in sampleTodayAdvices)
-                  _AdviceCard(advice: advice),
-                const SizedBox(height: Gap.s),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/forecast'),
-                  icon: const Icon(Icons.calendar_view_week_outlined),
-                  label: const Text('سات دن کا موسم · 7-day forecast'),
-                ),
-                const SizedBox(height: Gap.m),
-                const AdvisorDisclaimer(),
-              ],
-            ),
-        },
+              const SizedBox(height: Gap.m),
+              const AdvisorDisclaimer(),
+            ];
+          },
+        ),
       ),
       bottomNavigationBar: const AppBottomNav(currentIndex: 0),
     );
   }
 }
 
-class _MetricData {
-  const _MetricData(this.value, this.label, this.icon);
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({required this.today, required this.current});
 
-  final String value;
-  final String label;
-  final IconData icon;
+  final DailyWeather today;
+
+  /// Null when the saved forecast is too old to say what it is like now. The
+  /// day's high is shown then.
+  final CurrentWeather? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final condition = current?.condition ?? today.condition;
+    final muted = theme.textTheme.titleMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Gap.m),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LtrText(
+                    '${(current?.tempC ?? today.highC).round()}°',
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  LtrText(
+                    '${today.highC.round()}° / ${today.lowC.round()}°',
+                    style: muted,
+                  ),
+                  Text(condition.urdu, style: muted),
+                ],
+              ),
+            ),
+            const SizedBox(width: Gap.m),
+            Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                condition.icon,
+                size: 48,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Metrics extends StatelessWidget {
+  const _Metrics({required this.today, required this.current});
+
+  final DailyWeather today;
+  final CurrentWeather? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final humidity = current?.humidityPct;
+    final tiles = [
+      _MetricTile(
+        value: '${today.rainChancePct}%',
+        label: 'بارش کا امکان',
+        icon: Icons.water_drop_outlined,
+      ),
+      _MetricTile(
+        value: humidity == null ? '—' : '$humidity%',
+        label: 'نمی',
+        icon: Icons.opacity,
+      ),
+      _MetricTile(
+        value: '${today.maxWindKmh.round()} km/h',
+        label: 'ہوا',
+        icon: Icons.air,
+      ),
+      _MetricTile(
+        value: '${today.rainMm} mm',
+        label: 'بارش کی مقدار',
+        icon: Icons.umbrella_outlined,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) => GridView(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: constraints.maxWidth > 600 ? 4 : 2,
+          crossAxisSpacing: Gap.s,
+          mainAxisSpacing: Gap.s,
+          mainAxisExtent: MediaQuery.textScalerOf(context).scale(100),
+        ),
+        children: tiles,
+      ),
+    );
+  }
 }
 
 class _MetricTile extends StatelessWidget {
@@ -242,14 +253,13 @@ class _MetricTile extends StatelessWidget {
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  LtrText(
                     value,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     label,
@@ -271,45 +281,28 @@ class _MetricTile extends StatelessWidget {
 class _AdviceCard extends StatelessWidget {
   const _AdviceCard({required this.advice});
 
-  final WeatherAdvice advice;
+  final FarmingAdvice advice;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: Gap.s),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
         child: Row(
           children: [
+            Container(width: 8, color: advice.color),
+            const SizedBox(width: Gap.m),
+            Icon(advice.icon, color: advice.color),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(Gap.m),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      advice.urduText,
-                      textAlign: TextAlign.right,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: Gap.s),
-                    Text(
-                      advice.englishRule,
-                      textAlign: TextAlign.right,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  advice.urdu,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
-            ),
-            Container(
-              width: 8,
-              color: advice.severityColor,
             ),
           ],
         ),

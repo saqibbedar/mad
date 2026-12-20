@@ -1,0 +1,13 @@
+# Generate code only where it is needed; skipping the rest keeps builds fast.
+targets:
+  $default:
+    builders:
+      drift_dev:
+        generate_for:
+          - lib/data/local/**
+      freezed:
+        generate_for:
+          - lib/data/remote/**
+      json_serializable:
+        generate_for:
+          - lib/data/remote/**

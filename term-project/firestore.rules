@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// Every farmer, guests included, reaches only users/{their own id}.
+// Anything not allowed here is refused.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function data() {
+      return request.resource.data;
+    }
+
+    // Absent and null both mean "not set".
+    function isText(field, limit) {
+      return data().get(field, null) == null
+          || (data()[field] is string && data()[field].size() <= limit);
+    }
+
+    function hasValidDates() {
+      return data().updatedAt is timestamp
+          && (data().get('deletedAt', null) == null
+              || data().deletedAt is timestamp);
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+          && data().keys().hasOnly(['lat', 'lng', 'regionId',
+              'notificationsEnabled', 'darkModeEnabled', 'updatedAt'])
+          && data().lat is number && data().lat >= -90 && data().lat <= 90
+          && data().lng is number && data().lng >= -180 && data().lng <= 180
+          && isText('regionId', 100)
+          && data().notificationsEnabled is bool
+          && data().darkModeEnabled is bool
+          && data().updatedAt is timestamp;
+
+      // Undo needs records to be marked with deletedAt. Real deletes happen
+      // only when the farmer deletes the account.
+      match /crops/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+            && data().keys().hasOnly(
+                ['cropType', 'cropName', 'sowingDate', 'updatedAt',
+                 'deletedAt'])
+            && data().cropType is string && data().cropType.size() <= 50
+            && isText('cropName', 100)
+            && data().sowingDate is timestamp
+            && hasValidDates();
+      }
+
+      match /problem_logs/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+            && data().keys().hasOnly(['category', 'cropId', 'cropType',
+                'cropName', 'note', 'weather', 'loggedAt', 'updatedAt', 'deletedAt'])
+            && data().category is string && data().category.size() <= 50
+            && isText('cropId', 100)
+            && isText('cropType', 50)
+            && isText('cropName', 100)
+            && isText('note', 5000)
+            && (data().get('weather', null) == null || data().weather is map)
+            && data().loggedAt is timestamp
+            && hasValidDates();
+      }
+    }
+  }
+}

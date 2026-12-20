@@ -2,230 +2,207 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/sample_data.dart';
 import '../../app/spacing.dart';
-import '../../data/app_providers.dart';
+import '../../domain/entities/problem_log.dart';
+import '../catalog.dart';
+import '../providers.dart';
+import '../widgets/async_body.dart';
+import '../widgets/confirm_delete.dart';
+import '../widgets/ltr_text.dart';
+import '../widgets/problem_photo.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
+import '../widgets/sync_label.dart';
+import '../widgets/write_feedback.dart';
 
 class ProblemDetailScreen extends ConsumerWidget {
-  const ProblemDetailScreen({super.key, this.id = 1});
+  const ProblemDetailScreen({super.key, required this.id});
 
-  final int id;
+  final String id;
 
-  Future<void> _confirmDelete(
+  Future<void> _delete(
     BuildContext context,
     WidgetRef ref,
-    ProblemLogItem item,
+    ProblemLog log,
   ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Delete this item?'),
-        content: Text('${item.urduTitle} · ${item.cropUrdu}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && context.mounted) {
-      context.pop();
-      ref.read(problemsProvider.notifier).remove(item.id);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(problemsRepositoryProvider);
+    final name = problemCategory(log.category).urduTitle;
+    if (!await confirmDelete(context, name)) return;
+    final deleted = await tryWrite(messenger, () => repository.remove(log.id));
+    if (deleted && context.mounted) {
+      context.canPop() ? context.pop() : context.go('/problems');
     }
-  }
-
-  void _showConsultDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('زرعی ماہر · Extension Officer'),
-        content: const Text(
-          'Local Agriculture Helpline: 0800-17000\nShare your recorded photo and weather details with your district officer.',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final problems = ref.watch(problemsProvider);
-    final item = problems.where((p) => p.id == id).firstOrNull;
-
-    if (item == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('مسئلے کی تفصیل')),
-        body: const ScreenBody(
-          child: Center(child: Text('Item not found')),
-        ),
-      );
-    }
+    final log = problems.value?.where((p) => p.id == id).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(item.urduTitle),
+        title: Text(
+          log == null
+              ? 'مسئلے کی تفصیل'
+              : problemCategory(log.category).urduTitle,
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Delete',
-            onPressed: () => _confirmDelete(context, ref, item),
-          ),
+          if (log != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'حذف کریں',
+              onPressed: () => _delete(context, ref, log),
+            ),
         ],
       ),
       body: ScreenBody(
-        child: ListView(
-          padding: const EdgeInsets.all(Gap.m),
-          children: [
-            ImagePlaceholder(
-              icon: item.icon,
-              label: 'full photo',
-              height: 200,
-              backgroundColor: item.accentColor.withValues(alpha: 0.12),
-              foregroundColor: item.accentColor,
-            ),
-            const SizedBox(height: Gap.s),
-            Row(
-              children: [
-                Chip(
-                  avatar: Icon(
-                    item.isSynced ? Icons.cloud_done_outlined : Icons.schedule,
-                    size: 16,
-                  ),
-                  label: Text(item.isSynced ? 'synced' : 'pending'),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const SizedBox(width: Gap.s),
-                Expanded(
-                  child: Text(
-                    '${item.dateLabel} · ${item.cropUrdu}',
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (item.note != null) ...[
-              const SizedBox(height: Gap.s),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(Gap.m),
-                  child: Text(
-                    item.note!,
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: Gap.m),
-            const SectionTitle(title: 'اس دن کا موسم'),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(Gap.m),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _MiniWeatherStat(
-                        value: '${item.windKmh} km/h',
-                        label: 'ہوا',
-                      ),
-                    ),
-                    Expanded(
-                      child: _MiniWeatherStat(
-                        value: '${item.rainMm} mm',
-                        label: 'بارش',
-                      ),
-                    ),
-                    Expanded(
-                      child: _MiniWeatherStat(
-                        value: '${item.humidityPct}%',
-                        label: 'نمی',
-                      ),
-                    ),
-                    Expanded(
-                      child: _MiniWeatherStat(
-                        value: '${item.tempC}°',
-                        label: 'درجہ حرارت',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: Gap.m),
-            const SectionTitle(title: 'عام احتیاطی تدابیر'),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(Gap.m),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final tip in sampleHygieneTips)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                tip,
-                                textAlign: TextAlign.right,
-                                style: theme.textTheme.bodyLarge,
-                              ),
-                            ),
-                            const SizedBox(width: Gap.s),
-                            Icon(
-                              Icons.check_circle_outline,
-                              size: 20,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: Gap.s),
-                    Text(
-                      'field hygiene only — never a chemical, brand, dose or ratio',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: Gap.m),
-            const AdvisorDisclaimer(),
-            const SizedBox(height: Gap.s),
-            OutlinedButton.icon(
-              onPressed: () => _showConsultDialog(context),
-              icon: const Icon(Icons.phone_outlined),
-              label: const Text('رابطہ کریں · Consult Extension Officer'),
-            ),
-          ],
+        child: AsyncBody(
+          value: problems,
+          onRetry: () => ref.invalidate(problemsProvider),
+          data: (_) => log == null
+              ? const Center(child: Text('ریکارڈ نہیں ملا · Item not found'))
+              : _Details(log: log),
         ),
       ),
     );
   }
 }
 
-class _MiniWeatherStat extends StatelessWidget {
-  const _MiniWeatherStat({required this.value, required this.label});
+class _Details extends ConsumerWidget {
+  const _Details({required this.log});
+
+  final ProblemLog log;
+
+  static const _helpline = '0800-17000';
+
+  /// Marked as left-to-right. Inside Urdu text it would read 17000-0800.
+  static const _helplineLabel = '\u2066$_helpline\u2069';
+
+  Future<void> _call(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await ref.read(phoneDiallerProvider).open(_helpline)) return;
+    messenger.showSnackBar(
+      const SnackBar(content: Text('زرعی ہیلپ لائن: $_helplineLabel')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final category = problemCategory(log.category);
+    final weather = log.weather;
+
+    return ListView(
+      padding: const EdgeInsets.all(Gap.m),
+      children: [
+        ProblemPhoto(
+          path: log.photoPath,
+          width: double.infinity,
+          height: 280,
+          placeholder: ImagePlaceholder(
+            icon: category.icon,
+            label: 'تصویر نہیں ہے',
+            height: 200,
+            backgroundColor: category.color.withValues(alpha: 0.12),
+            foregroundColor: category.color,
+          ),
+        ),
+        const SizedBox(height: Gap.s),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                problemSubtitle(log),
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: Gap.s),
+            Chip(
+              avatar: Icon(syncIcon(log.syncStatus), size: 16),
+              label: Text(syncLabel(log.syncStatus)),
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+        if (log.note != null) ...[
+          const SizedBox(height: Gap.s),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(Gap.m),
+              child: Text(log.note!, style: theme.textTheme.bodyLarge),
+            ),
+          ),
+        ],
+        const SizedBox(height: Gap.m),
+        const SectionTitle(title: 'اس دن کا موسم'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(Gap.m),
+            child: weather == null
+                ? const Text('اس دن کا موسم محفوظ نہیں')
+                : Row(
+                    children: [
+                      _Stat('${weather.tempC.round()}°', 'درجہ حرارت'),
+                      _Stat(
+                        weather.humidityPct == null
+                            ? '—'
+                            : '${weather.humidityPct}%',
+                        'نمی',
+                      ),
+                      _Stat('${weather.rainMm} mm', 'بارش'),
+                      _Stat('${weather.windKmh.round()} km/h', 'ہوا'),
+                    ],
+                  ),
+          ),
+        ),
+        const SizedBox(height: Gap.m),
+        const SectionTitle(title: 'عام احتیاطی تدابیر'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(Gap.m),
+            child: Column(
+              children: [
+                // Field hygiene only: never a chemical, brand, dose or ratio.
+                for (final tip in hygieneTips)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          size: 20,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: Gap.s),
+                        Expanded(
+                          child: Text(tip, style: theme.textTheme.bodyLarge),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: Gap.m),
+        const AdvisorDisclaimer(),
+        const SizedBox(height: Gap.s),
+        OutlinedButton.icon(
+          onPressed: () => _call(context, ref),
+          icon: const Icon(Icons.phone_outlined),
+          label: const Text('زرعی ہیلپ لائن · $_helplineLabel'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.value, this.label);
 
   final String value;
   final String label;
@@ -233,22 +210,26 @@ class _MiniWeatherStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+    return Expanded(
+      child: Column(
+        children: [
+          LtrText(
+            value,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(height: 4),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -3,52 +3,72 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/spacing.dart';
-import '../../data/app_providers.dart';
+import '../catalog.dart';
+import '../providers.dart';
+import '../widgets/gps_farm.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/screen_body.dart';
 import '../widgets/shared_components.dart';
 
-class FarmLocationScreen extends ConsumerWidget {
+class FarmLocationScreen extends ConsumerStatefulWidget {
   const FarmLocationScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FarmLocationScreen> createState() => _FarmLocationScreenState();
+}
+
+class _FarmLocationScreenState extends ConsumerState<FarmLocationScreen>
+    with GpsFarm {
+  // First run continues to Home. Opened from Settings, it returns there.
+  void _finish() => context.canPop() ? context.pop() : context.go('/');
+
+  Future<void> _useGps() async {
+    final saved = await saveGpsFarm();
+    if (!mounted) return;
+    if (saved) return _finish();
+    await _pickDistrict(); // There is always a way on without GPS.
+  }
+
+  Future<void> _pickDistrict() async {
+    final picked = await context.push<bool>('/districts');
+    if (picked == true && mounted) _finish();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final location = ref.watch(locationProvider);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final profile = ref.watch(profileProvider).value;
+    final pinned = profile != null && profile.hasLocation;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('اپنا کھیت منتخب کریں'),
-      ),
+      appBar: AppBar(title: const Text('اپنا کھیت منتخب کریں')),
       body: ScreenBody(
         child: ListView(
           padding: const EdgeInsets.all(Gap.m),
           children: [
             ImagePlaceholder(
               icon: Icons.location_on_outlined,
-              label: location.isPinned
-                  ? '${location.selectedDistrict.urduName} (${location.selectedDistrict.englishName})'
-                  : 'map preview',
-              sublabel: location.isPinned
-                  ? '${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}'
-                  : 'lat / lng appear here once pinned',
+              label: pinned ? profile.placeName : 'ابھی مقام محفوظ نہیں',
+              sublabel: pinned
+                  ? '${profile.lat!.toStringAsFixed(4)}, '
+                        '${profile.lng!.toStringAsFixed(4)}'
+                  : null,
               height: 240,
             ),
             const SizedBox(height: Gap.l),
             PrimaryButton(
-              label: 'میرا کھیت یہیں ہے',
+              label: locating ? 'مقام تلاش ہو رہا ہے…' : 'میرا کھیت یہیں ہے',
               icon: Icons.my_location,
-              onPressed: () {
-                ref.read(locationProvider.notifier).pinGpsMock();
-                context.go('/');
-              },
+              onPressed: locating ? null : _useGps,
             ),
             const SizedBox(height: Gap.s),
             Text(
               'use my GPS location',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: muted,
             ),
             const SizedBox(height: Gap.m),
             Row(
@@ -56,21 +76,16 @@ class FarmLocationScreen extends ConsumerWidget {
                 const Expanded(child: Divider()),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Gap.s),
-                  child: Text(
-                    'یا',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  child: Text('یا', style: muted),
                 ),
                 const Expanded(child: Divider()),
               ],
             ),
             const SizedBox(height: Gap.m),
             OutlinedButton.icon(
-              onPressed: () => context.push('/districts'),
+              onPressed: locating ? null : _pickDistrict,
               icon: const Icon(Icons.list_alt),
-              label: const Text('ضلع منتخب کریں · Pick district instead'),
+              label: const Text('ضلع منتخب کریں · Pick district'),
             ),
           ],
         ),

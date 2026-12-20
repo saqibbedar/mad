@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
 class ScreenBody extends StatelessWidget {
-  const ScreenBody({
-    super.key,
-    required this.child,
-    this.maxWidth = 600,
-  });
+  const ScreenBody({super.key, required this.child, this.maxWidth = 600});
 
   final Widget child;
   final double maxWidth;
