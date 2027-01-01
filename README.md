@@ -23,6 +23,9 @@
 
 ## Term project: Crop Advisor
 
+> [!NOTE]
+> **Crop Advisor has moved to its own repository: [saqibbedar/crop-advisor](https://github.com/saqibbedar/crop-advisor).** New versions are developed and released there. The `term-project` folder and the [v1.0.0 release](https://github.com/saqibbedar/mad/releases/tag/v1.0.0) stay here as the course submission.
+
 <table>
 <tr>
 <td width="290" align="center">
